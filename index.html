@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VidFrame AI Studio — Video ke Gambar &amp; PDF Tanpa API Key</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    .dropzone-active {
+      border-color: #4f46e5 !important;
+      background-color: #eef2ff !important;
+      transform: scale(1.01);
+    }
+
+    .frame-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .frame-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.12);
+    }
+
+    .frame-card.selected {
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.18);
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    .animate-pulse-soft {
+      animation: pulseSoft 1.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-blue-600 to-cyan-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">VidFrame AI Studio</h1>
+            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              Tanpa API Key
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 truncate">Konversi Video ke Kumpulan Gambar &amp; PDF secara instan di browser</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnDemoTop" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors">
+          <i data-lucide="play-circle" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Coba Video Demo</span>
+          <span class="sm:hidden">Demo</span>
+        </button>
+        <button id="btnResetAll" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors disabled:opacity-40" disabled>
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Status Banner -->
+    <div class="mb-6 rounded-2xl bg-gradient-to-r from-indigo-600 via-blue-600 to-violet-600 p-4 sm:p-5 text-white shadow-lg shadow-indigo-500/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-start sm:items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center shrink-0">
+          <i data-lucide="cpu" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <h2 class="text-sm sm:text-base font-bold">Smart Vision AI Lokal — Langsung Pakai Tanpa Login &amp; Tanpa API Key</h2>
+          <p class="text-xs sm:text-sm text-indigo-100 mt-0.5">Unggah video Anda, biarkan AI mendeteksi perubahan adegan &amp; memilih frame paling tajam otomatis, lalu unduh sebagai kumpulan gambar (ZIP) atau dokumen PDF.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 shrink-0 self-start sm:self-center">
+        <div class="px-3 py-1.5 rounded-xl bg-white/15 backdrop-blur text-center">
+          <div id="statTotalFrames" class="text-lg font-extrabold leading-tight">0</div>
+          <div class="text-[10px] uppercase tracking-wider text-indigo-100">Gambar</div>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-white/15 backdrop-blur text-center">
+          <div id="statSelectedFrames" class="text-lg font-extrabold leading-tight">0</div>
+          <div class="text-[10px] uppercase tracking-wider text-indigo-100">Terpilih</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- LEFT PANEL: Upload, Video Player & AI Extraction Controls -->
+      <section class="lg:col-span-4 space-y-5">
+        <!-- Upload Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center">1</span>
+              Unggah File Video
+            </h3>
+            <span class="text-[11px] font-medium text-slate-400">MP4, WebM, MOV</span>
+          </div>
+
+          <div id="dropZone" class="relative border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer hover:border-indigo-400 hover:bg-slate-50 transition-all">
+            <input id="videoInput" type="file" accept="video/*" class="hidden" />
+            <div class="w-12 h-12 mx-auto rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
+              <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-800">Klik atau seret video ke sini</p>
+            <p class="text-xs text-slate-500 mt-1">100% diproses di perangkat Anda — privasi terjaga</p>
+            <div class="mt-3 flex items-center justify-center gap-2">
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 text-[11px] font-medium text-slate-600">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+                100% Privat
+              </span>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 text-[11px] font-medium text-slate-600">
+                <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i>
+                Instan
+              </span>
+            </div>
+          </div>
+
+          <!-- Video Preview & Live Manual Capture -->
+          <div id="videoPreviewBox" class="hidden mt-4 space-y-3">
+            <div class="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-200">
+              <video id="videoPlayer" controls playsinline class="w-full max-h-56 object-contain bg-black"></video>
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2 border border-slate-200/80">
+              <div class="min-w-0 pr-2">
+                <p id="videoFileName" class="font-semibold text-slate-800 truncate">video.mp4</p>
+                <p id="videoMeta" class="text-[11px] text-slate-500">00:00 • 0×0</p>
+              </div>
+              <button id="btnChangeVideo" type="button" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 shrink-0">
+                Ganti Video
+              </button>
+            </div>
+            <button id="btnCaptureCurrent" type="button" class="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition-colors">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              Tangkap Frame Saat Ini (Manual)
+            </button>
+          </div>
+        </div>
+
+        <!-- Extraction Settings Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center">2</span>
+              Mode Ekstraksi AI
+            </h3>
+            <span class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">Smart Vision</span>
+          </div>
+
+          <!-- Mode Tabs -->
+          <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl">
+            <button type="button" data-mode="ai" class="mode-tab px-2.5 py-2 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-700 shadow-sm">
+              AI Smart
+            </button>
+            <button type="button" data-mode="interval" class="mode-tab px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+              Interval
+            </button>
+            <button type="button" data-mode="count" class="mode-tab px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+              Jumlah
+            </button>
+          </div>
+
+          <!-- Mode Description & Specific Controls -->
+          <div id="modeAiPanel" class="space-y-3">
+            <p class="text-xs text-slate-500 leading-relaxed bg-indigo-50/70 border border-indigo-100 rounded-xl p-3">
+              <strong class="text-indigo-800">Deteksi Adegan AI:</strong> Menganalisis perubahan warna, komposisi, dan ketajaman frame secara otomatis untuk menangkap momen penting tanpa gambar buram atau duplikat.
+            </p>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="aiSensitivity" class="font-medium text-slate-700">Sensitivitas Adegan</label>
+                <span id="aiSensitivityLabel" class="font-semibold text-indigo-600">Sedang</span>
+              </div>
+              <input id="aiSensitivity" type="range" min="1" max="3" step="1" value="2" class="w-full accent-indigo-600 cursor-pointer" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>Hanya Perubahan Besar</span>
+                <span>Seimbang</span>
+                <span>Detail Tinggi</span>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <label for="aiMaxFrames" class="font-medium text-slate-700">Batas Maksimal Gambar</label>
+                <div class="flex items-center gap-2">
+                  <span id="aiMaxFramesLabel" class="font-bold text-emerald-600">Unlimited</span>
+                  <label class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 cursor-pointer select-none bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded-md transition-colors">
+                    <input id="aiUnlimitedToggle" type="checkbox" checked class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500" />
+                    <span>Unlimited</span>
+                  </label>
+                </div>
+              </div>
+              <input id="aiMaxFrames" type="range" min="4" max="200" step="2" value="16" disabled class="w-full accent-indigo-600 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" />
+            </div>
+          </div>
+
+          <div id="modeIntervalPanel" class="hidden space-y-3">
+            <p class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3">
+              Mengambil 1 gambar setiap jeda detik tertentu secara berurutan dari awal hingga akhir video.
+            </p>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="intervalSeconds" class="font-medium text-slate-700">Ambil Gambar Setiap</label>
+                <span id="intervalSecondsLabel" class="font-semibold text-indigo-600">2.0 detik</span>
+              </div>
+              <input id="intervalSeconds" type="range" min="0.5" max="15" step="0.5" value="2" class="w-full accent-indigo-600 cursor-pointer" />
+            </div>
+          </div>
+
+          <div id="modeCountPanel" class="hidden space-y-3">
+            <p class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3">
+              Membagi durasi video secara merata untuk menghasilkan jumlah gambar tepat sesuai target Anda.
+            </p>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="targetFrameCount" class="font-medium text-slate-700">Target Jumlah Gambar</label>
+                <span id="targetFrameCountLabel" class="font-semibold text-indigo-600">12 gambar</span>
+              </div>
+              <input id="targetFrameCount" type="range" min="2" max="50" step="1" value="12" class="w-full accent-indigo-600 cursor-pointer" />
+            </div>
+          </div>
+
+          <!-- Output Image Format Settings -->
+          <div class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-3">
+            <div>
+              <label for="imgFormat" class="block text-xs font-medium text-slate-700 mb-1">Format File</label>
+              <select id="imgFormat" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="image/jpeg" selected>JPG (Ringan)</option>
+                <option value="image/png">PNG (Lossless)</option>
+                <option value="image/webp">WebP (Modern)</option>
+              </select>
+            </div>
+            <div>
+              <label for="imgResolution" class="block text-xs font-medium text-slate-700 mb-1">Resolusi Output</label>
+              <select id="imgResolution" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="original">Asli (Full HD/4K)</option>
+                <option value="1280" selected>HD (Lebar 1280px)</option>
+                <option value="800">Ringan (Lebar 800px)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label for="imgQuality" class="font-medium text-slate-700">Kualitas Kompresi</label>
+              <span id="imgQualityLabel" class="font-semibold text-slate-700">90%</span>
+            </div>
+            <input id="imgQuality" type="range" min="60" max="100" step="5" value="90" class="w-full accent-indigo-600 cursor-pointer" />
+          </div>
+
+          <!-- Extract CTA + Progress -->
+          <div class="pt-2 space-y-2.5">
+            <button id="btnStartExtract" type="button" disabled class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] transition-all shadow-md shadow-indigo-600/20 disabled:opacity-45 disabled:cursor-not-allowed">
+              <i data-lucide="wand-2" class="w-4 h-4"></i>
+              <span id="btnStartExtractText">Ekstrak Video ke Gambar</span>
+            </button>
+
+            <div id="extractProgressBox" class="hidden space-y-1.5 bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <div class="flex items-center justify-between text-xs">
+                <span id="extractStatusText" class="font-medium text-slate-700 animate-pulse-soft">Menganalisis adegan...</span>
+                <span id="extractPercentText" class="font-bold text-indigo-600">0%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div id="extractProgressBar" class="h-full bg-gradient-to-r from-indigo-600 to-cyan-500 rounded-full transition-all duration-150" style="width: 0%"></div>
+              </div>
+              <div class="flex justify-end">
+                <button id="btnCancelExtract" type="button" class="text-[11px] font-semibold text-rose-600 hover:text-rose-700">Batalkan</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: Extracted Image Collection & PDF Converter -->
+      <section class="lg:col-span-8 space-y-5">
+        <!-- Collection Action Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2 mr-1">
+              <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center">3</span>
+              Kumpulan File Gambar
+            </h3>
+            <button id="btnSelectAll" type="button" disabled class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors disabled:opacity-40">
+              Pilih Semua
+            </button>
+            <button id="btnSelectBestAI" type="button" disabled class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-colors disabled:opacity-40">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              Terbaik (AI)
+            </button>
+            <button id="btnDeleteSelected" type="button" disabled class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 transition-colors disabled:opacity-40">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              Hapus
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btnDownloadZip" type="button" disabled class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors disabled:opacity-40">
+              <i data-lucide="folder-archive" class="w-4 h-4"></i>
+              Unduh ZIP
+            </button>
+            <button id="btnOpenPdfModal" type="button" disabled class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-rose-600 to-orange-500 hover:from-rose-700 hover:to-orange-600 text-white shadow-sm transition-all disabled:opacity-40">
+              <i data-lucide="file-text" class="w-4 h-4"></i>
+              Konversi ke PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Empty State / Onboarding -->
+        <div id="emptyGalleryState" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 sm:p-12 text-center">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+            <i data-lucide="images" class="w-8 h-8"></i>
+          </div>
+          <h4 class="text-base sm:text-lg font-bold text-slate-900">Belum Ada Gambar yang Diekstrak</h4>
+          <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto mt-1.5">
+            Unggah file video di panel kiri lalu klik <strong>Ekstrak Video ke Gambar</strong>, atau uji langsung fitur AI &amp; konversi PDF dengan video demo bawaan.
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-xl mx-auto mt-6 text-left">
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="text-xs font-bold text-indigo-600 mb-1">1. Unggah Video</div>
+              <p class="text-[11px] text-slate-600">Pilih video MP4, WebM, atau MOV langsung dari perangkat tanpa perlu API key.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="text-xs font-bold text-indigo-600 mb-1">2. AI Pilih Frame</div>
+              <p class="text-[11px] text-slate-600">Deteksi adegan &amp; skor ketajaman otomatis menghasilkan kumpulan file gambar rapi.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="text-xs font-bold text-indigo-600 mb-1">3. Unduh ZIP / PDF</div>
+              <p class="text-[11px] text-slate-600">Ekspor semua gambar dalam arsip ZIP atau susun menjadi dokumen PDF siap cetak.</p>
+            </div>
+          </div>
+
+          <button id="btnDemoEmpty" type="button" class="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            Coba Otomatis dengan Video Demo
+          </button>
+        </div>
+
+        <!-- Gallery Grid -->
+        <div id="galleryGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- PDF Export Modal -->
+  <div id="pdfModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Pengaturan Konversi ke PDF</h3>
+            <p id="pdfSelectedSummary" class="text-xs text-slate-500">0 gambar terpilih</p>
+          </div>
+        </div>
+        <button id="btnClosePdfModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto custom-scrollbar">
+        <div>
+          <label for="pdfTitle" class="block text-xs font-semibold text-slate-700 mb-1">Judul Dokumen PDF</label>
+          <input id="pdfTitle" type="text" value="Laporan Ekstraksi Frame Video" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="pdfPaperSize" class="block text-xs font-semibold text-slate-700 mb-1">Ukuran Kertas</label>
+            <select id="pdfPaperSize" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="a4" selected>A4 (210 × 297 mm)</option>
+              <option value="letter">Letter (216 × 279 mm)</option>
+              <option value="legal">F4 / Legal (216 × 356 mm)</option>
+            </select>
+          </div>
+          <div>
+            <label for="pdfOrientation" class="block text-xs font-semibold text-slate-700 mb-1">Orientasi Halaman</label>
+            <select id="pdfOrientation" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="portrait" selected>Portrait (Tegak)</option>
+              <option value="landscape">Landscape (Mendatar)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="pdfLayout" class="block text-xs font-semibold text-slate-700 mb-1">Tata Letak Gambar</label>
+            <select id="pdfLayout" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="1">1 Gambar / Halaman (Penuh)</option>
+              <option value="2" selected>2 Gambar / Halaman (1×2)</option>
+              <option value="4">4 Gambar / Halaman (Grid 2×2)</option>
+              <option value="6">6 Gambar / Halaman (Storyboard 2×3)</option>
+            </select>
+          </div>
+          <div>
+            <label for="pdfMargin" class="block text-xs font-semibold text-slate-700 mb-1">Margin Halaman</label>
+            <select id="pdfMargin" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="8">Tipis (8 mm)</option>
+              <option value="14" selected>Normal (14 mm)</option>
+              <option value="20">Lebar (20 mm)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          <label class="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
+            <input id="pdfIncludeHeader" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+            <span>Sertakan judul dokumen &amp; tanggal di bagian atas</span>
+          </label>
+          <label class="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
+            <input id="pdfIncludeMeta" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+            <span>Sertakan timestamp, keterangan &amp; skor ketajaman di bawah gambar</span>
+          </label>
+          <label class="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
+            <input id="pdfIncludePageNum" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+            <span>Sertakan nomor halaman di bagian bawah</span>
+          </label>
+        </div>
+
+        <div class="rounded-xl bg-indigo-50 border border-indigo-100 p-3.5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-indigo-900">Estimasi Hasil PDF</p>
+            <p id="pdfPageEstimate" class="text-[11px] text-indigo-700 mt-0.5">0 halaman • A4 Portrait</p>
+          </div>
+          <i data-lucide="file-check-2" class="w-6 h-6 text-indigo-600"></i>
+        </div>
+      </div>
+
+      <div class="px-5 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2.5">
+        <button id="btnCancelPdfModal" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200 transition-colors">
+          Batal
+        </button>
+        <button id="btnGeneratePdf" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-rose-600 to-orange-500 hover:from-rose-700 hover:to-orange-600 shadow-md transition-all">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          Buat &amp; Unduh PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Preview Modal -->
+  <div id="previewModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="previewBadge" class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700 text-xs font-bold">#1</span>
+          <span id="previewMeta" class="text-xs font-medium text-slate-600 truncate">00:00.0</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btnPreviewPrev" type="button" class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-200 transition-colors" title="Sebelumnya">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+          </button>
+          <button id="btnPreviewNext" type="button" class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-200 transition-colors" title="Berikutnya">
+            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+          </button>
+          <button id="btnPreviewDownload" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors ml-1">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            Unduh
+          </button>
+          <button id="btnClosePreview" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 transition-colors ml-1">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 bg-slate-900 flex items-center justify-center p-4 overflow-hidden min-h-[260px]">
+        <img id="previewImg" src="" alt="Preview Frame" class="max-w-full max-h-[60vh] object-contain rounded-lg shadow-lg" />
+      </div>
+
+      <div class="p-4 border-t border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center gap-3">
+        <label for="previewCaptionInput" class="text-xs font-semibold text-slate-700 shrink-0">Keterangan Frame:</label>
+        <input id="previewCaptionInput" type="text" placeholder="Tambahkan catatan untuk dicetak di PDF..." class="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Hidden Processing Canvases -->
+  <canvas id="workCanvas" class="hidden"></canvas>
+  <canvas id="analysisCanvas" width="160" height="90" class="hidden"></canvas>
+
+  <script>
+    (() => {
+      // Application State
+      const state = {
+        videoFile: null,
+        videoUrl: null,
+        videoDuration: 0,
+        videoWidth: 0,
+        videoHeight: 0,
+        mode: 'ai', // 'ai' | 'interval' | 'count'
+        isExtracting: false,
+        cancelRequested: false,
+        frames: [], // { id, dataUrl, timestamp, width, height, sharpness, sceneTag, caption, selected, ext, mime }
+        nextFrameId: 1,
+        previewIndex: -1
+      };
+
+      // DOM Elements
+      const el = {
+        dropZone: document.getElementById('dropZone'),
+        videoInput: document.getElementById('videoInput'),
+        videoPreviewBox: document.getElementById('videoPreviewBox'),
+        videoPlayer: document.getElementById('videoPlayer'),
+        videoFileName: document.getElementById('videoFileName'),
+        videoMeta: document.getElementById('videoMeta'),
+        btnChangeVideo: document.getElementById('btnChangeVideo'),
+        btnCaptureCurrent: document.getElementById('btnCaptureCurrent'),
+        btnDemoTop: document.getElementById('btnDemoTop'),
+        btnDemoEmpty: document.getElementById('btnDemoEmpty'),
+        btnResetAll: document.getElementById('btnResetAll'),
+
+        modeTabs: document.querySelectorAll('.mode-tab'),
+        modeAiPanel: document.getElementById('modeAiPanel'),
+        modeIntervalPanel: document.getElementById('modeIntervalPanel'),
+        modeCountPanel: document.getElementById('modeCountPanel'),
+
+        aiSensitivity: document.getElementById('aiSensitivity'),
+        aiSensitivityLabel: document.getElementById('aiSensitivityLabel'),
+        aiMaxFrames: document.getElementById('aiMaxFrames'),
+        aiMaxFramesLabel: document.getElementById('aiMaxFramesLabel'),
+        aiUnlimitedToggle: document.getElementById('aiUnlimitedToggle'),
+        intervalSeconds: document.getElementById('intervalSeconds'),
+        intervalSecondsLabel: document.getElementById('intervalSecondsLabel'),
+        targetFrameCount: document.getElementById('targetFrameCount'),
+        targetFrameCountLabel: document.getElementById('targetFrameCountLabel'),
+
+        imgFormat: document.getElementById('imgFormat'),
+        imgResolution: document.getElementById('imgResolution'),
+        imgQuality: document.getElementById('imgQuality'),
+        imgQualityLabel: document.getElementById('imgQualityLabel'),
+
+        btnStartExtract: document.getElementById('btnStartExtract'),
+        btnStartExtractText: document.getElementById('btnStartExtractText'),
+        extractProgressBox: document.getElementById('extractProgressBox'),
+        extractStatusText: document.getElementById('extractStatusText'),
+        extractPercentText: document.getElementById('extractPercentText'),
+        extractProgressBar: document.getElementById('extractProgressBar'),
+        btnCancelExtract: document.getElementById('btnCancelExtract'),
+
+        statTotalFrames: document.getElementById('statTotalFrames'),
+        statSelectedFrames: document.getElementById('statSelectedFrames'),
+        btnSelectAll: document.getElementById('btnSelectAll'),
+        btnSelectBestAI: document.getElementById('btnSelectBestAI'),
+        btnDeleteSelected: document.getElementById('btnDeleteSelected'),
+        btnDownloadZip: document.getElementById('btnDownloadZip'),
+        btnOpenPdfModal: document.getElementById('btnOpenPdfModal'),
+
+        emptyGalleryState: document.getElementById('emptyGalleryState'),
+        galleryGrid: document.getElementById('galleryGrid'),
+
+        pdfModal: document.getElementById('pdfModal'),
+        pdfSelectedSummary: document.getElementById('pdfSelectedSummary'),
+        pdfTitle: document.getElementById('pdfTitle'),
+        pdfPaperSize: document.getElementById('pdfPaperSize'),
+        pdfOrientation: document.getElementById('pdfOrientation'),
+        pdfLayout: document.getElementById('pdfLayout'),
+        pdfMargin: document.getElementById('pdfMargin'),
+        pdfIncludeHeader: document.getElementById('pdfIncludeHeader'),
+        pdfIncludeMeta: document.getElementById('pdfIncludeMeta'),
+        pdfIncludePageNum: document.getElementById('pdfIncludePageNum'),
+        pdfPageEstimate: document.getElementById('pdfPageEstimate'),
+        btnClosePdfModal: document.getElementById('btnClosePdfModal'),
+        btnCancelPdfModal: document.getElementById('btnCancelPdfModal'),
+        btnGeneratePdf: document.getElementById('btnGeneratePdf'),
+
+        previewModal: document.getElementById('previewModal'),
+        previewBadge: document.getElementById('previewBadge'),
+        previewMeta: document.getElementById('previewMeta'),
+        previewImg: document.getElementById('previewImg'),
+        previewCaptionInput: document.getElementById('previewCaptionInput'),
+        btnPreviewPrev: document.getElementById('btnPreviewPrev'),
+        btnPreviewNext: document.getElementById('btnPreviewNext'),
+        btnPreviewDownload: document.getElementById('btnPreviewDownload'),
+        btnClosePreview: document.getElementById('btnClosePreview'),
+
+        toastContainer: document.getElementById('toastContainer'),
+        workCanvas: document.getElementById('workCanvas'),
+        analysisCanvas: document.getElementById('analysisCanvas')
+      };
+
+      // Utilities
+      function showToast(message, type = 'info') {
+        const colors = {
+          info: 'bg-slate-900 text-white border-slate-800',
+          success: 'bg-emerald-600 text-white border-emerald-500',
+          warning: 'bg-amber-600 text-white border-amber-500',
+          error: 'bg-rose-600 text-white border-rose-500'
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-medium flex items-center justify-between gap-3 transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+        toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+        el.toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) return '00:00.0';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        const ms = Math.floor((sec % 1) * 10);
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${ms}`;
+      }
+
+      function formatFileTimestamp(sec) {
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${String(m).padStart(2, '0')}m${String(s).padStart(2, '0')}s`;
+      }
+
+      function getFormatInfo() {
+        const mime = el.imgFormat.value;
+        const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+        const quality = parseInt(el.imgQuality.value, 10) / 100;
+        return { mime, ext, quality };
+      }
+
+      function getTargetDimensions(srcW, srcH) {
+        const res = el.imgResolution.value;
+        if (res === 'original' || !srcW || !srcH) {
+          return { width: srcW || 1280, height: srcH || 720 };
+        }
+        const maxW = parseInt(res, 10);
+        if (srcW <= maxW) return { width: srcW, height: srcH };
+        const ratio = maxW / srcW;
+        return { width: maxW, height: Math.round(srcH * ratio) };
+      }
+
+      // Computer Vision Helpers (On-Device Smart Vision AI)
+      function analyzeFrameMetrics(sourceEl, prevData) {
+        const aCanvas = el.analysisCanvas;
+        const ctx = aCanvas.getContext('2d', { willReadFrequently: true });
+        const w = aCanvas.width;
+        const h = aCanvas.height;
+        ctx.drawImage(sourceEl, 0, 0, w, h);
+        const imgData = ctx.getImageData(0, 0, w, h).data;
+
+        // 1. Luminance & Edge Gradient (Sharpness / Laplacian proxy)
+        const gray = new Float32Array(w * h);
+        for (let i = 0, p = 0; i < imgData.length; i += 4, p++) {
+          gray[p] = 0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2];
+        }
+
+        let lapSum = 0;
+        let lapCount = 0;
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const idx = y * w + x;
+            const lap = Math.abs(
+              4 * gray[idx] - gray[idx - 1] - gray[idx + 1] - gray[idx - w] - gray[idx + w]
+            );
+            lapSum += lap;
+            lapCount++;
+          }
+        }
+        const avgEdge = lapCount > 0 ? lapSum / lapCount : 0;
+        // Normalize sharpness to 0..100
+        const sharpness = Math.min(99, Math.max(35, Math.round(35 + avgEdge * 2.8)));
+
+        // 2. Scene Change Score (color & luminance delta vs previous accepted frame)
+        let diffScore = 100;
+        if (prevData && prevData.length === imgData.length) {
+          let delta = 0;
+          const totalPixels = w * h;
+          for (let i = 0; i < imgData.length; i += 4) {
+            delta +=
+              Math.abs(imgData[i] - prevData[i]) +
+              Math.abs(imgData[i + 1] - prevData[i + 1]) +
+              Math.abs(imgData[i + 2] - prevData[i + 2]);
+          }
+          diffScore = (delta / (totalPixels * 3 * 255)) * 100;
+        }
+
+        return { sharpness, diffScore, raw: new Uint8ClampedArray(imgData) };
+      }
+
+      function captureSourceToFrame(sourceEl, srcW, srcH, timestamp, sharpness, sceneTag) {
+        const { mime, ext, quality } = getFormatInfo();
+        const { width, height } = getTargetDimensions(srcW, srcH);
+        const canvas = el.workCanvas;
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(sourceEl, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL(mime, quality);
+
+        return {
+          id: state.nextFrameId++,
+          dataUrl,
+          timestamp,
+          width,
+          height,
+          sharpness,
+          sceneTag,
+          caption: '',
+          selected: true,
+          ext,
+          mime
+        };
+      }
+
+      function seekVideo(video, time) {
+        return new Promise((resolve, reject) => {
+          const onSeeked = () => {
+            cleanup();
+            resolve();
+          };
+          const onError = () => {
+            cleanup();
+            reject(new Error('Gagal membaca posisi waktu video.'));
+          };
+          const cleanup = () => {
+            video.removeEventListener('seeked', onSeeked);
+            video.removeEventListener('error', onError);
+          };
+          video.addEventListener('seeked', onSeeked, { once: true });
+          video.addEventListener('error', onError, { once: true });
+          video.currentTime = Math.min(Math.max(0, time), Math.max(0, video.duration - 0.05));
+        });
+      }
+
+      // Load Uploaded Video
+      function handleVideoFile(file) {
+        if (!file || !file.type.startsWith('video/')) {
+          showToast('Silakan pilih file video yang valid (MP4, WebM, MOV).', 'warning');
+          return;
+        }
+
+        if (state.videoUrl) {
+          URL.revokeObjectURL(state.videoUrl);
+        }
+
+        state.videoFile = file;
+        state.videoUrl = URL.createObjectURL(file);
+        el.videoPlayer.src = state.videoUrl;
+        el.videoFileName.textContent = file.name;
+        el.videoPreviewBox.classList.remove('hidden');
+        el.dropZone.classList.add('hidden');
+        el.btnResetAll.disabled = false;
+
+        // Suggest PDF title from filename
+        const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+        el.pdfTitle.value = `Ekstraksi Video - ${cleanName}`;
+
+        el.videoPlayer.onloadedmetadata = () => {
+          state.videoDuration = el.videoPlayer.duration || 0;
+          state.videoWidth = el.videoPlayer.videoWidth || 1280;
+          state.videoHeight = el.videoPlayer.videoHeight || 720;
+          el.videoMeta.textContent = `${formatTime(state.videoDuration)} • ${state.videoWidth}×${state.videoHeight}px • ${(file.size / (1024 * 1024)).toFixed(1)} MB`;
+          el.btnStartExtract.disabled = false;
+          showToast('Video siap! Klik "Ekstrak Video ke Gambar" untuk memulai.', 'success');
+        };
+      }
+
+      // Main Extraction Engine
+      async function runExtraction() {
+        if (!state.videoUrl || state.isExtracting) return;
+
+        state.isExtracting = true;
+        state.cancelRequested = false;
+        el.btnStartExtract.disabled = true;
+        el.extractProgressBox.classList.remove('hidden');
+        updateProgress(0, 'Menyiapkan mesin Smart Vision AI...');
+
+        // Create dedicated hidden video element for smooth seeking without disturbing main player
+        const procVideo = document.createElement('video');
+        procVideo.src = state.videoUrl;
+        procVideo.muted = true;
+        procVideo.playsInline = true;
+        procVideo.preload = 'auto';
+
+        try {
+          await new Promise((resolve, reject) => {
+            procVideo.onloadeddata = resolve;
+            procVideo.onerror = () => reject(new Error('Format video tidak didukung browser ini.'));
+          });
+
+          const duration = procVideo.duration || state.videoDuration || 1;
+          const srcW = procVideo.videoWidth || state.videoWidth || 1280;
+          const srcH = procVideo.videoHeight || state.videoHeight || 720;
+
+          const newFrames = [];
+
+          if (state.mode === 'ai') {
+            const sensVal = parseInt(el.aiSensitivity.value, 10);
+            const isUnlimited = el.aiUnlimitedToggle ? el.aiUnlimitedToggle.checked : true;
+            const maxFrames = isUnlimited ? Infinity : parseInt(el.aiMaxFrames.value, 10);
+            // Thresholds: 1 (low sens = high diff needed), 2 (balanced), 3 (high sens = small diff triggers)
+            const diffThreshold = sensVal === 1 ? 14 : sensVal === 2 ? 8.5 : 4.5;
+            const sampleStepSec = sensVal === 1 ? 1.5 : sensVal === 2 ? 1.0 : 0.5;
+            const totalSamples = isUnlimited
+              ? Math.max(12, Math.ceil(duration / sampleStepSec) + 1)
+              : Math.max(maxFrames * 2, 18);
+            let prevAcceptedRaw = null;
+
+            for (let i = 0; i < totalSamples; i++) {
+              if (state.cancelRequested) break;
+              const t = totalSamples === 1 ? 0 : (i / (totalSamples - 1)) * Math.max(0.1, duration - 0.1);
+              updateProgress(
+                Math.round(((i + 1) / totalSamples) * 100),
+                `AI menganalisis adegan ${i + 1}/${totalSamples} (${formatTime(t)}) — ${newFrames.length} gambar...`
+              );
+
+              await seekVideo(procVideo, t);
+              const metrics = analyzeFrameMetrics(procVideo, prevAcceptedRaw);
+
+              if (i === 0 || metrics.diffScore >= diffThreshold) {
+                const tag = i === 0 ? 'Pembuka AI' : metrics.diffScore >= 15 ? 'Adegan Baru' : 'Momen Penting';
+                newFrames.push(captureSourceToFrame(procVideo, srcW, srcH, t, metrics.sharpness, tag));
+                prevAcceptedRaw = metrics.raw;
+                if (!isUnlimited && newFrames.length >= maxFrames) break;
+              }
+            }
+
+            // Guarantee at least 3 frames if video was very static
+            if (!state.cancelRequested && newFrames.length < 3 && duration > 1) {
+              const fallbackTimes = [duration * 0.33, duration * 0.66, duration * 0.9];
+              for (const t of fallbackTimes) {
+                await seekVideo(procVideo, t);
+                const metrics = analyzeFrameMetrics(procVideo, null);
+                newFrames.push(captureSourceToFrame(procVideo, srcW, srcH, t, metrics.sharpness, 'Frame Pilihan'));
+              }
+            }
+          } else if (state.mode === 'interval') {
+            const step = parseFloat(el.intervalSeconds.value) || 2;
+            const times = [];
+            for (let t = 0; t <= Math.max(0, duration - 0.05); t += step) {
+              times.push(t);
+            }
+            if (times.length === 0) times.push(0);
+
+            for (let i = 0; i < times.length; i++) {
+              if (state.cancelRequested) break;
+              const t = times[i];
+              updateProgress(
+                Math.round(((i + 1) / times.length) * 100),
+                `Mengekstrak gambar ${i + 1}/${times.length} (${formatTime(t)})...`
+              );
+              await seekVideo(procVideo, t);
+              const metrics = analyzeFrameMetrics(procVideo, null);
+              newFrames.push(captureSourceToFrame(procVideo, srcW, srcH, t, metrics.sharpness, `Interval ${step}d`));
+            }
+          } else {
+            const count = parseInt(el.targetFrameCount.value, 10) || 12;
+            for (let i = 0; i < count; i++) {
+              if (state.cancelRequested) break;
+              const t = count === 1 ? 0 : (i / (count - 1)) * Math.max(0.1, duration - 0.05);
+              updateProgress(
+                Math.round(((i + 1) / count) * 100),
+                `Mengekstrak gambar ${i + 1}/${count} (${formatTime(t)})...`
+              );
+              await seekVideo(procVideo, t);
+              const metrics = analyzeFrameMetrics(procVideo, null);
+              newFrames.push(captureSourceToFrame(procVideo, srcW, srcH, t, metrics.sharpness, 'Merata'));
+            }
+          }
+
+          if (newFrames.length > 0) {
+            state.frames = [...state.frames, ...newFrames];
+            renderGallery();
+            showToast(
+              state.cancelRequested
+                ? `Ekstraksi dihentikan. ${newFrames.length} gambar berhasil disimpan.`
+                : `Berhasil! ${newFrames.length} gambar siap diunduh atau dikonversi ke PDF.`,
+              'success'
+            );
+          } else {
+            showToast('Tidak ada gambar yang dihasilkan.', 'warning');
+          }
+        } catch (err) {
+          showToast(err.message || 'Terjadi kesalahan saat mengekstrak video.', 'error');
+        } finally {
+          state.isExtracting = false;
+          el.btnStartExtract.disabled = false;
+          el.extractProgressBox.classList.add('hidden');
+          procVideo.src = '';
+        }
+      }
+
+      function updateProgress(percent, text) {
+        el.extractProgressBar.style.width = `${percent}%`;
+        el.extractPercentText.textContent = `${percent}%`;
+        el.extractStatusText.textContent = text;
+      }
+
+      // Manual Live Capture
+      function captureCurrentVideoFrame() {
+        if (!state.videoUrl || !el.videoPlayer.videoWidth) {
+          showToast('Muat video terlebih dahulu untuk menangkap frame.', 'warning');
+          return;
+        }
+        const metrics = analyzeFrameMetrics(el.videoPlayer, null);
+        const frame = captureSourceToFrame(
+          el.videoPlayer,
+          el.videoPlayer.videoWidth,
+          el.videoPlayer.videoHeight,
+          el.videoPlayer.currentTime,
+          metrics.sharpness,
+          'Manual'
+        );
+        state.frames.push(frame);
+        renderGallery();
+        showToast(`Frame pada ${formatTime(frame.timestamp)} berhasil ditambahkan!`, 'success');
+      }
+
+      // Instant Built-In Demo Generator (Works 100% offline/client-side)
+      async function runBuiltInDemo() {
+        if (state.isExtracting) return;
+        showToast('Membuat video demo & menjalankan ekstraksi AI...', 'info');
+
+        const scenes = [
+          { title: 'ADEGAN 01 — PEMBUKAAN', sub: 'Presentasi Produk Digital 2026', bg1: '#1e1b4b', bg2: '#4f46e5', accent: '#38bdf8', time: 0.5, sharp: 96, tag: 'Pembuka AI' },
+          { title: 'ADEGAN 02 — ANALISIS DATA', sub: 'Pertumbuhan Pengguna +148% YoY', bg1: '#064e3b', bg2: '#10b981', accent: '#a7f3d0', time: 2.2, sharp: 94, tag: 'Adegan Baru' },
+          { title: 'ADEGAN 03 — DESAIN ANTARMUKA', sub: 'Alur Kerja Otomatis Tanpa API Key', bg1: '#312e81', bg2: '#7c3aed', accent: '#f472b6', time: 4.1, sharp: 92, tag: 'Adegan Baru' },
+          { title: 'ADEGAN 04 — DEMO EKSPOR PDF', sub: 'Tata Letak A4, Grid 2×2 & Storyboard', bg1: '#7c2d12', bg2: '#ea580c', accent: '#fde047', time: 6.4, sharp: 95, tag: 'Momen Penting' },
+          { title: 'ADEGAN 05 — KOLABORASI TIM', sub: 'Arsip ZIP Siap Bagikan ke Rekan Kerja', bg1: '#0f172a', bg2: '#0284c7', accent: '#7dd3fc', time: 8.8, sharp: 91, tag: 'Adegan Baru' },
+          { title: 'ADEGAN 06 — PENUTUP & RINGKASAN', sub: 'Cepat, Privat & 100% di Browser', bg1: '#4c1d95', bg2: '#db2777', accent: '#fbcfe8', time: 11.0, sharp: 97, tag: 'Momen Penting' }
+        ];
+
+        const { mime, ext, quality } = getFormatInfo();
+        const canvas = el.workCanvas;
+        canvas.width = 1280;
+        canvas.height = 720;
+        const ctx = canvas.getContext('2d');
+
+        state.frames = [];
+        el.pdfTitle.value = 'Laporan Frame — Video Demo Presentasi';
+        el.btnResetAll.disabled = false;
+
+        for (let i = 0; i < scenes.length; i++) {
+          const s = scenes[i];
+          const grad = ctx.createLinearGradient(0, 0, 1280, 720);
+          grad.addColorStop(0, s.bg1);
+          grad.addColorStop(1, s.bg2);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 1280, 720);
+
+          // Decorative geometric shapes
+          ctx.fillStyle = 'rgba(255,255,255,0.08)';
+          ctx.beginPath();
+          ctx.arc(1080, 160, 220, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(180, 620, 160, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Simulated visual chart/card inside frame
+          ctx.fillStyle = 'rgba(255,255,255,0.12)';
+          ctx.fillRect(88, 120, 1104, 480);
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(88, 120, 1104, 480);
+
+          // Accent pill
+          ctx.fillStyle = s.accent;
+          ctx.fillRect(140, 180, 120, 10);
+
+          // Title & Subtitle
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 52px Inter, sans-serif';
+          ctx.fillText(s.title, 140, 280);
+
+          ctx.fillStyle = 'rgba(255,255,255,0.88)';
+          ctx.font = '500 32px Inter, sans-serif';
+          ctx.fillText(s.sub, 140, 345);
+
+          // Mini bar graphic
+          for (let b = 0; b < 6; b++) {
+            const barH = 45 + ((i * 29 + b * 37) % 120);
+            ctx.fillStyle = b === i ? s.accent : 'rgba(255,255,255,0.28)';
+            ctx.fillRect(140 + b * 90, 540 - barH, 54, barH);
+          }
+
+          // Timestamp watermark inside demo frame
+          ctx.fillStyle = 'rgba(0,0,0,0.35)';
+          ctx.fillRect(980, 520, 170, 44);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '600 22px monospace';
+          ctx.fillText(formatTime(s.time), 1012, 550);
+
+          const dataUrl = canvas.toDataURL(mime, quality);
+          state.frames.push({
+            id: state.nextFrameId++,
+            dataUrl,
+            timestamp: s.time,
+            width: 1280,
+            height: 720,
+            sharpness: s.sharp,
+            sceneTag: s.tag,
+            caption: s.sub,
+            selected: true,
+            ext,
+            mime
+          });
+        }
+
+        renderGallery();
+        showToast('6 gambar demo berhasil diekstrak! Anda bisa langsung unduh ZIP atau konversi ke PDF.', 'success');
+      }
+
+      // Render Gallery & Sync Controls
+      function renderGallery() {
+        const total = state.frames.length;
+        const selectedCount = state.frames.filter(f => f.selected).length;
+
+        el.statTotalFrames.textContent = total;
+        el.statSelectedFrames.textContent = selectedCount;
+
+        const hasFrames = total > 0;
+        el.btnSelectAll.disabled = !hasFrames;
+        el.btnSelectBestAI.disabled = !hasFrames;
+        el.btnDeleteSelected.disabled = selectedCount === 0;
+        el.btnDownloadZip.disabled = selectedCount === 0;
+        el.btnOpenPdfModal.disabled = selectedCount === 0;
+        el.btnResetAll.disabled = !hasFrames && !state.videoUrl;
+
+        el.btnSelectAll.textContent = selectedCount === total && total > 0 ? 'Batal Pilih' : 'Pilih Semua';
+
+        if (!hasFrames) {
+          el.emptyGalleryState.classList.remove('hidden');
+          el.galleryGrid.classList.add('hidden');
+          el.galleryGrid.innerHTML = '';
+          return;
+        }
+
+        el.emptyGalleryState.classList.add('hidden');
+        el.galleryGrid.classList.remove('hidden');
+
+        el.galleryGrid.innerHTML = state.frames.map((frame, index) => `
+          <article class="frame-card bg-white rounded-2xl border ${frame.selected ? 'selected border-indigo-500' : 'border-slate-200'} overflow-hidden flex flex-col" data-id="${frame.id}">
+            <div class="relative aspect-video bg-slate-900 overflow-hidden group cursor-pointer" data-action="preview" data-index="${index}">
+              <img src="${frame.dataUrl}" alt="Frame ${index + 1}" class="w-full h-full object-cover" loading="lazy" />
+              <div class="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/20 transition-colors"></div>
+
+              <!-- Select Checkbox -->
+              <button type="button" data-action="toggle" data-id="${frame.id}" class="absolute top-2.5 left-2.5 w-6 h-6 rounded-lg flex items-center justify-center border transition-colors ${frame.selected ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white/90 border-slate-300 text-transparent hover:border-indigo-500'}" title="Pilih frame">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              </button>
+
+              <!-- AI Badge -->
+              <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-900/75 text-white backdrop-blur-sm">
+                ${escapeHtml(frame.sceneTag)} • ${frame.sharpness}%
+              </span>
+
+              <!-- Timestamp & Index -->
+              <div class="absolute bottom-2 left-2 right-2 flex items-center justify-between pointer-events-none">
+                <span class="px-2 py-0.5 rounded-md bg-black/70 text-white text-[11px] font-mono font-semibold">
+                  #${index + 1} • ${formatTime(frame.timestamp)}
+                </span>
+                <span class="px-1.5 py-0.5 rounded bg-black/60 text-slate-200 text-[10px] uppercase font-semibold">
+                  ${frame.ext}
+                </span>
+              </div>
+            </div>
+
+            <div class="p-3 space-y-2.5 flex-1 flex flex-col justify-between">
+              <input type="text" data-action="caption" data-id="${frame.id}" value="${escapeHtml(frame.caption)}" placeholder="Tambah keterangan (opsional)..." class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+
+              <div class="flex items-center justify-between pt-1">
+                <div class="flex items-center gap-1">
+                  <button type="button" data-action="move-left" data-index="${index}" ${index === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-30 transition-colors" title="Geser kiri">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-action="move-right" data-index="${index}" ${index === total - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-30 transition-colors" title="Geser kanan">
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-action="download" data-id="${frame.id}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition-colors" title="Unduh gambar">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    Simpan
+                  </button>
+                  <button type="button" data-action="delete" data-id="${frame.id}" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors" title="Hapus">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `).join('');
+
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      }
+
+      // Single Image Download
+      function downloadSingleFrame(frame, index) {
+        const a = document.createElement('a');
+        a.href = frame.dataUrl;
+        a.download = `frame_${String(index + 1).padStart(3, '0')}_${formatFileTimestamp(frame.timestamp)}.${frame.ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
+      // Download All Selected as ZIP
+      async function downloadSelectedAsZip() {
+        const selected = state.frames.filter(f => f.selected);
+        if (selected.length === 0) {
+          showToast('Pilih minimal 1 gambar untuk diunduh sebagai ZIP.', 'warning');
+          return;
+        }
+        if (typeof window.JSZip === 'undefined') {
+          showToast('Pustaka ZIP belum siap, silakan muat ulang halaman.', 'error');
+          return;
+        }
+
+        el.btnDownloadZip.disabled = true;
+        showToast(`Mengemas ${selected.length} gambar ke file ZIP...`, 'info');
+
+        try {
+          const zip = new window.JSZip();
+          const folder = zip.folder('vidframe_gambar');
+
+          selected.forEach((frame, idx) => {
+            const base64Data = frame.dataUrl.split(',')[1];
+            const filename = `frame_${String(idx + 1).padStart(3, '0')}_${formatFileTimestamp(frame.timestamp)}.${frame.ext}`;
+            folder.file(filename, base64Data, { base64: true });
+          });
+
+          const blob = await zip.generateAsync({ type: 'blob' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `kumpulan_gambar_video_${Date.now()}.zip`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+          showToast(`Berhasil mengunduh arsip ZIP berisi ${selected.length} gambar!`, 'success');
+        } catch (err) {
+          showToast('Gagal membuat file ZIP.', 'error');
+        } finally {
+          el.btnDownloadZip.disabled = false;
+        }
+      }
+
+      // PDF Modal & Conversion Engine
+      function updatePdfEstimate() {
+        const selectedCount = state.frames.filter(f => f.selected).length;
+        const perPage = parseInt(el.pdfLayout.value, 10) || 2;
+        const pages = Math.max(1, Math.ceil(selectedCount / perPage));
+        const sizeLabel = el.pdfPaperSize.value.toUpperCase();
+        const orientLabel = el.pdfOrientation.value === 'portrait' ? 'Portrait' : 'Landscape';
+
+        el.pdfSelectedSummary.textContent = `${selectedCount} gambar terpilih untuk dikonversi`;
+        el.pdfPageEstimate.textContent = `${pages} halaman • ${sizeLabel} ${orientLabel} (${perPage} gambar/hal)`;
+      }
+
+      function openPdfModal() {
+        const selectedCount = state.frames.filter(f => f.selected).length;
+        if (selectedCount === 0) {
+          showToast('Pilih minimal 1 gambar terlebih dahulu.', 'warning');
+          return;
+        }
+        updatePdfEstimate();
+        el.pdfModal.classList.remove('hidden');
+      }
+
+      function closePdfModal() {
+        el.pdfModal.classList.add('hidden');
+      }
+
+      async function generatePdfDocument() {
+        const selected = state.frames.filter(f => f.selected);
+        if (selected.length === 0) return;
+
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('Pustaka PDF belum siap, silakan muat ulang halaman.', 'error');
+          return;
+        }
+
+        el.btnGeneratePdf.disabled = true;
+        showToast('Menyusun dokumen PDF...', 'info');
+
+        try {
+          const { jsPDF } = window.jspdf;
+          const paper = el.pdfPaperSize.value;
+          const orientation = el.pdfOrientation.value;
+          const perPage = parseInt(el.pdfLayout.value, 10) || 2;
+          const margin = parseInt(el.pdfMargin.value, 10) || 14;
+          const includeHeader = el.pdfIncludeHeader.checked;
+          const includeMeta = el.pdfIncludeMeta.checked;
+          const includePageNum = el.pdfIncludePageNum.checked;
+          const docTitle = el.pdfTitle.value.trim() || 'Dokumen Ekstraksi Video';
+
+          const doc = new jsPDF({
+            orientation,
+            unit: 'mm',
+            format: paper
+          });
+
+          const pageW = doc.internal.pageSize.getWidth();
+          const pageH = doc.internal.pageSize.getHeight();
+          const headerH = includeHeader ? 16 : 0;
+          const footerH = includePageNum ? 10 : 0;
+
+          const usableW = pageW - margin * 2;
+          const usableH = pageH - margin * 2 - headerH - footerH;
+
+          // Determine grid cols & rows
+          let cols = 1;
+          let rows = 1;
+          if (perPage === 2) {
+            cols = orientation === 'landscape' ? 2 : 1;
+            rows = orientation === 'landscape' ? 1 : 2;
+          } else if (perPage === 4) {
+            cols = 2;
+            rows = 2;
+          } else if (perPage === 6) {
+            cols = orientation === 'landscape' ? 3 : 2;
+            rows = orientation === 'landscape' ? 2 : 3;
+          }
+
+          const gapX = cols > 1 ? 6 : 0;
+          const gapY = rows > 1 ? 6 : 0;
+          const cellW = (usableW - gapX * (cols - 1)) / cols;
+          const cellH = (usableH - gapY * (rows - 1)) / rows;
+          const captionReserve = includeMeta ? 10 : 0;
+
+          const totalPages = Math.ceil(selected.length / perPage);
+          const dateStr = new Date().toLocaleDateString('id-ID', {
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric'
+          });
+
+          for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
+            if (pageIdx > 0) doc.addPage();
+
+            // Page Header
+            if (includeHeader) {
+              doc.setFont('helvetica', 'bold');
+              doc.setFontSize(12);
+              doc.setTextColor(15, 23, 42);
+              doc.text(docTitle, margin, margin + 5);
+
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(8.5);
+              doc.setTextColor(100, 116, 139);
+              doc.text(`${dateStr} • ${selected.length} Gambar`, pageW - margin, margin + 5, { align: 'right' });
+
+              doc.setDrawColor(226, 232, 240);
+              doc.setLineWidth(0.4);
+              doc.line(margin, margin + 9, pageW - margin, margin + 9);
+            }
+
+            const start = pageIdx * perPage;
+            const pageItems = selected.slice(start, start + perPage);
+
+            pageItems.forEach((frame, i) => {
+              const r = Math.floor(i / cols);
+              const c = i % cols;
+              const cellX = margin + c * (cellW + gapX);
+              const cellY = margin + headerH + r * (cellH + gapY);
+
+              const maxImgW = cellW;
+              const maxImgH = Math.max(10, cellH - captionReserve);
+
+              const aspect = (frame.width || 16) / (frame.height || 9);
+              let drawW = maxImgW;
+              let drawH = drawW / aspect;
+              if (drawH > maxImgH) {
+                drawH = maxImgH;
+                drawW = drawH * aspect;
+              }
+
+              const imgX = cellX + (cellW - drawW) / 2;
+              const imgY = cellY + (maxImgH - drawH) / 2;
+
+              // Subtle frame border
+              doc.setDrawColor(226, 232, 240);
+              doc.setLineWidth(0.3);
+              doc.rect(imgX - 0.5, imgY - 0.5, drawW + 1, drawH + 1);
+
+              const imgType = frame.mime === 'image/png' ? 'PNG' : frame.mime === 'image/webp' ? 'WEBP' : 'JPEG';
+              doc.addImage(frame.dataUrl, imgType, imgX, imgY, drawW, drawH);
+
+              if (includeMeta) {
+                const labelY = imgY + drawH + 4.5;
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(8);
+                doc.setTextColor(51, 65, 85);
+                const metaLine = `#${start + i + 1} • ${formatTime(frame.timestamp)} (${frame.sceneTag} ${frame.sharpness}%)`;
+                doc.text(metaLine, cellX + cellW / 2, labelY, { align: 'center' });
+
+                if (frame.caption) {
+                  doc.setFont('helvetica', 'normal');
+                  doc.setFontSize(7.5);
+                  doc.setTextColor(100, 116, 139);
+                  const truncated = frame.caption.length > 55 ? frame.caption.slice(0, 52) + '...' : frame.caption;
+                  doc.text(truncated, cellX + cellW / 2, labelY + 3.8, { align: 'center' });
+                }
+              }
+            });
+
+            // Page Footer
+            if (includePageNum) {
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(8.5);
+              doc.setTextColor(148, 163, 184);
+              doc.text(`Halaman ${pageIdx + 1} dari ${totalPages}`, pageW / 2, pageH - margin / 2, { align: 'center' });
+            }
+          }
+
+          const safeFilename = docTitle.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'hasil_video';
+          doc.save(`${safeFilename}.pdf`);
+          closePdfModal();
+          showToast(`PDF berhasil dibuat (${totalPages} halaman) dan mulai diunduh!`, 'success');
+        } catch (err) {
+          showToast('Terjadi kesalahan saat membuat PDF. Coba format JPG jika menggunakan WebP.', 'error');
+        } finally {
+          el.btnGeneratePdf.disabled = false;
+        }
+      }
+
+      // Lightbox Preview
+      function openPreview(index) {
+        if (index < 0 || index >= state.frames.length) return;
+        state.previewIndex = index;
+        const frame = state.frames[index];
+        el.previewBadge.textContent = `#${index + 1} / ${state.frames.length}`;
+        el.previewMeta.textContent = `${formatTime(frame.timestamp)} • ${frame.width}×${frame.height}px • ${frame.sceneTag} (${frame.sharpness}%)`;
+        el.previewImg.src = frame.dataUrl;
+        el.previewCaptionInput.value = frame.caption || '';
+        el.btnPreviewPrev.disabled = index === 0;
+        el.btnPreviewNext.disabled = index === state.frames.length - 1;
+        el.previewModal.classList.remove('hidden');
+      }
+
+      function closePreview() {
+        el.previewModal.classList.add('hidden');
+        state.previewIndex = -1;
+      }
+
+      // Reset Everything
+      function resetWorkspace() {
+        if (state.isExtracting) {
+          state.cancelRequested = true;
+        }
+        if (state.videoUrl) {
+          URL.revokeObjectURL(state.videoUrl);
+        }
+        state.videoFile = null;
+        state.videoUrl = null;
+        state.videoDuration = 0;
+        state.frames = [];
+        state.nextFrameId = 1;
+
+        el.videoInput.value = '';
+        el.videoPlayer.removeAttribute('src');
+        el.videoPlayer.load();
+        el.videoPreviewBox.classList.add('hidden');
+        el.dropZone.classList.remove('hidden');
+        el.btnStartExtract.disabled = true;
+        el.pdfTitle.value = 'Laporan Ekstraksi Frame Video';
+
+        renderGallery();
+        showToast('Workspace telah direset.', 'info');
+      }
+
+      // Event Listeners
+      el.dropZone.addEventListener('click', () => el.videoInput.click());
+      el.btnChangeVideo.addEventListener('click', () => el.videoInput.click());
+      el.videoInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleVideoFile(e.target.files[0]);
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach((evt) => {
+        el.dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          el.dropZone.classList.add('dropzone-active');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evt) => {
+        el.dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          el.dropZone.classList.remove('dropzone-active');
+        });
+      });
+
+      el.dropZone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files[0]) {
+          handleVideoFile(files[0]);
+        }
+      });
+
+      // Mode Tabs
+      el.modeTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.mode = tab.dataset.mode;
+          el.modeTabs.forEach((t) => {
+            const active = t.dataset.mode === state.mode;
+            t.className = active
+              ? 'mode-tab px-2.5 py-2 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-700 shadow-sm'
+              : 'mode-tab px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900';
+          });
+          el.modeAiPanel.classList.toggle('hidden', state.mode !== 'ai');
+          el.modeIntervalPanel.classList.toggle('hidden', state.mode !== 'interval');
+          el.modeCountPanel.classList.toggle('hidden', state.mode !== 'count');
+        });
+      });
+
+      // Sliders live labels
+      el.aiSensitivity.addEventListener('input', () => {
+        const map = { '1': 'Rendah', '2': 'Sedang', '3': 'Tinggi' };
+        el.aiSensitivityLabel.textContent = map[el.aiSensitivity.value] || 'Sedang';
+      });
+      function syncAiLimitUi() {
+        const isUnlimited = el.aiUnlimitedToggle.checked;
+        el.aiMaxFrames.disabled = isUnlimited;
+        if (isUnlimited) {
+          el.aiMaxFramesLabel.textContent = 'Unlimited';
+          el.aiMaxFramesLabel.className = 'font-bold text-emerald-600';
+        } else {
+          el.aiMaxFramesLabel.textContent = `${el.aiMaxFrames.value} gambar`;
+          el.aiMaxFramesLabel.className = 'font-semibold text-indigo-600';
+        }
+      }
+      el.aiUnlimitedToggle.addEventListener('change', syncAiLimitUi);
+      el.aiMaxFrames.addEventListener('input', syncAiLimitUi);
+      el.intervalSeconds.addEventListener('input', () => {
+        el.intervalSecondsLabel.textContent = `${parseFloat(el.intervalSeconds.value).toFixed(1)} detik`;
+      });
+      el.targetFrameCount.addEventListener('input', () => {
+        el.targetFrameCountLabel.textContent = `${el.targetFrameCount.value} gambar`;
+      });
+      el.imgQuality.addEventListener('input', () => {
+        el.imgQualityLabel.textContent = `${el.imgQuality.value}%`;
+      });
+
+      // Primary Actions
+      el.btnStartExtract.addEventListener('click', runExtraction);
+      el.btnCancelExtract.addEventListener('click', () => {
+        state.cancelRequested = true;
+      });
+      el.btnCaptureCurrent.addEventListener('click', captureCurrentVideoFrame);
+      el.btnDemoTop.addEventListener('click', runBuiltInDemo);
+      el.btnDemoEmpty.addEventListener('click', runBuiltInDemo);
+      el.btnResetAll.addEventListener('click', resetWorkspace);
+
+      // Gallery Bulk Actions
+      el.btnSelectAll.addEventListener('click', () => {
+        const allSelected = state.frames.every(f => f.selected);
+        state.frames.forEach(f => { f.selected = !allSelected; });
+        renderGallery();
+      });
+
+      el.btnSelectBestAI.addEventListener('click', () => {
+        if (state.frames.length === 0) return;
+        const sorted = [...state.frames].sort((a, b) => b.sharpness - a.sharpness);
+        const topCount = Math.max(1, Math.ceil(state.frames.length * 0.6));
+        const topIds = new Set(sorted.slice(0, topCount).map(f => f.id));
+        state.frames.forEach(f => { f.selected = topIds.has(f.id); });
+        renderGallery();
+        showToast(`AI memilih ${topCount} gambar dengan skor ketajaman tertinggi.`, 'success');
+      });
+
+      el.btnDeleteSelected.addEventListener('click', () => {
+        const before = state.frames.length;
+        state.frames = state.frames.filter(f => !f.selected);
+        const removed = before - state.frames.length;
+        renderGallery();
+        showToast(`${removed} gambar dihapus dari koleksi.`, 'info');
+      });
+
+      el.btnDownloadZip.addEventListener('click', downloadSelectedAsZip);
+      el.btnOpenPdfModal.addEventListener('click', openPdfModal);
+
+      // Gallery Delegated Events
+      el.galleryGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+
+        if (action === 'toggle') {
+          e.stopPropagation();
+          const id = parseInt(btn.dataset.id, 10);
+          const item = state.frames.find(f => f.id === id);
+          if (item) {
+            item.selected = !item.selected;
+            renderGallery();
+          }
+        } else if (action === 'preview') {
+          const index = parseInt(btn.dataset.index, 10);
+          openPreview(index);
+        } else if (action === 'download') {
+          const id = parseInt(btn.dataset.id, 10);
+          const index = state.frames.findIndex(f => f.id === id);
+          if (index !== -1) downloadSingleFrame(state.frames[index], index);
+        } else if (action === 'delete') {
+          const id = parseInt(btn.dataset.id, 10);
+          state.frames = state.frames.filter(f => f.id !== id);
+          renderGallery();
+        } else if (action === 'move-left') {
+          const idx = parseInt(btn.dataset.index, 10);
+          if (idx > 0) {
+            [state.frames[idx - 1], state.frames[idx]] = [state.frames[idx], state.frames[idx - 1]];
+            renderGallery();
+          }
+        } else if (action === 'move-right') {
+          const idx = parseInt(btn.dataset.index, 10);
+          if (idx < state.frames.length - 1) {
+            [state.frames[idx + 1], state.frames[idx]] = [state.frames[idx], state.frames[idx + 1]];
+            renderGallery();
+          }
+        }
+      });
+
+      el.galleryGrid.addEventListener('input', (e) => {
+        if (e.target.dataset.action === 'caption') {
+          const id = parseInt(e.target.dataset.id, 10);
+          const item = state.frames.find(f => f.id === id);
+          if (item) item.caption = e.target.value;
+        }
+      });
+
+      // PDF Modal Events
+      el.btnClosePdfModal.addEventListener('click', closePdfModal);
+      el.btnCancelPdfModal.addEventListener('click', closePdfModal);
+      el.pdfModal.addEventListener('click', (e) => {
+        if (e.target === el.pdfModal) closePdfModal();
+      });
+      [el.pdfPaperSize, el.pdfOrientation, el.pdfLayout].forEach((ctrl) => {
+        ctrl.addEventListener('change', updatePdfEstimate);
+      });
+      el.btnGeneratePdf.addEventListener('click', generatePdfDocument);
+
+      // Preview Modal Events
+      el.btnClosePreview.addEventListener('click', closePreview);
+      el.previewModal.addEventListener('click', (e) => {
+        if (e.target === el.previewModal) closePreview();
+      });
+      el.btnPreviewPrev.addEventListener('click', () => openPreview(state.previewIndex - 1));
+      el.btnPreviewNext.addEventListener('click', () => openPreview(state.previewIndex + 1));
+      el.btnPreviewDownload.addEventListener('click', () => {
+        if (state.previewIndex >= 0 && state.frames[state.previewIndex]) {
+          downloadSingleFrame(state.frames[state.previewIndex], state.previewIndex);
+        }
+      });
+      el.previewCaptionInput.addEventListener('input', () => {
+        if (state.previewIndex >= 0 && state.frames[state.previewIndex]) {
+          state.frames[state.previewIndex].caption = el.previewCaptionInput.value;
+          const cardInput = el.galleryGrid.querySelector(`input[data-id="${state.frames[state.previewIndex].id}"]`);
+          if (cardInput) cardInput.value = el.previewCaptionInput.value;
+        }
+      });
+
+      // Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closePdfModal();
+          closePreview();
+        } else if (!el.previewModal.classList.contains('hidden')) {
+          if (e.key === 'ArrowLeft') openPreview(state.previewIndex - 1);
+          if (e.key === 'ArrowRight') openPreview(state.previewIndex + 1);
+        }
+      });
+
+      // Initialize Lucide Icons
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+      renderGallery();
+    })();
+  </script>
+</body>
+</html>
