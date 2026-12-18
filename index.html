@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VidFrame AI Studio — Video ke Gambar &amp; PDF Tanpa API Key</title>
+  <title>VidFrame AI Studio — Video ↔ Gambar &amp; PDF Studio Unlimited</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
@@ -82,11 +83,22 @@
               Tanpa API Key
             </span>
           </div>
-          <p class="text-xs text-slate-500 truncate">Konversi Video ke Kumpulan Gambar &amp; PDF secara instan di browser</p>
+          <p id="headerSubtitle" class="text-xs text-slate-500 truncate">Konversi Video ↔ Kumpulan Gambar &amp; PDF + Audio 6 Bahasa tanpa API key</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <div class="relative flex items-center">
+          <select id="appLanguageSelect" title="Database Bahasa Aplikasi" class="appearance-none rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 pl-2.5 pr-7 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+            <option value="id" selected>🇮🇩 Indonesia</option>
+            <option value="en">🇬🇧 Inggris</option>
+            <option value="ko">🇰🇷 Korea</option>
+            <option value="ja">🇯🇵 Jepang</option>
+            <option value="de">🇩🇪 Jerman</option>
+            <option value="ar">🇸🇦 Arab</option>
+          </select>
+          <i data-lucide="globe" class="w-3.5 h-3.5 text-slate-500 absolute right-2 pointer-events-none"></i>
+        </div>
         <button id="btnDemoTop" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors">
           <i data-lucide="play-circle" class="w-4 h-4"></i>
           <span class="hidden sm:inline">Coba Video Demo</span>
@@ -101,7 +113,23 @@
   </header>
 
   <!-- Main Workspace -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5">
+    <!-- 2-Way Studio Mode Switcher -->
+    <div class="mb-5 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+      <button id="tabVideoToImg" type="button" class="studio-tab flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-xs sm:text-sm font-bold transition-all bg-indigo-600 text-white shadow-md shadow-indigo-500/20">
+        <i data-lucide="film" class="w-4 h-4 shrink-0"></i>
+        <span id="tabLabel1">Video → Gambar &amp; PDF</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/20 text-white">Ekstrak AI</span>
+      </button>
+      <button id="tabMediaToVideo" type="button" class="studio-tab flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+        <i data-lucide="clapperboard" class="w-4 h-4 shrink-0"></i>
+        <span id="tabLabel2">Gambar / PDF → Video</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700">Unlimited + 6 Bahasa</span>
+      </button>
+    </div>
+
+    <!-- WORKSPACE 1: VIDEO TO IMAGE & PDF -->
+    <div id="workspaceVideoToImg">
     <!-- Status Banner -->
     <div class="mb-6 rounded-2xl bg-gradient-to-r from-indigo-600 via-blue-600 to-violet-600 p-4 sm:p-5 text-white shadow-lg shadow-indigo-500/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div class="flex items-start sm:items-center gap-3.5">
@@ -341,6 +369,10 @@
               <i data-lucide="file-text" class="w-4 h-4"></i>
               Konversi ke PDF
             </button>
+            <button id="btnSendToVideoMaker" type="button" disabled class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-all disabled:opacity-40" title="Kirim gambar terpilih ke Pembuat Video">
+              <i data-lucide="clapperboard" class="w-4 h-4"></i>
+              Buat Video
+            </button>
           </div>
         </div>
 
@@ -379,6 +411,379 @@
         <div id="galleryGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
       </section>
     </div>
+    </div><!-- /#workspaceVideoToImg -->
+
+    <!-- WORKSPACE 2: GAMBAR / PDF TO VIDEO (UNLIMITED + 6 LANGUAGES + 3 AUDIO SOURCES) -->
+    <div id="workspaceMediaToVideo" class="hidden space-y-6">
+      <!-- Banner -->
+      <div class="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 p-4 sm:p-5 text-white shadow-lg shadow-emerald-500/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center shrink-0">
+            <i data-lucide="clapperboard" class="w-6 h-6 text-white"></i>
+          </div>
+          <div>
+            <h2 id="vmBannerTitle" class="text-sm sm:text-base font-bold">Pembuat Video dari Gambar &amp; PDF — Durasi Unlimited</h2>
+            <p id="vmBannerDesc" class="text-xs sm:text-sm text-emerald-50 mt-0.5">Ubah kumpulan gambar atau halaman PDF menjadi video berdurasi tanpa batas dengan pilihan suara rekaman perangkat, mikrofon langsung, atau mesin suara 6 bahasa.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 shrink-0 self-start sm:self-center">
+          <div class="px-3 py-1.5 rounded-xl bg-white/15 backdrop-blur text-center">
+            <div id="vmStatSlides" class="text-lg font-extrabold leading-tight">0</div>
+            <div class="text-[10px] uppercase tracking-wider text-emerald-100">Slide</div>
+          </div>
+          <div class="px-3 py-1.5 rounded-xl bg-white/15 backdrop-blur text-center">
+            <div id="vmStatDuration" class="text-lg font-extrabold leading-tight">00:00</div>
+            <div class="text-[10px] uppercase tracking-wider text-emerald-100">Unlimited</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- LEFT COLUMN: Media Input, Video Settings & Audio Studio -->
+        <section class="lg:col-span-5 space-y-5">
+          <!-- 1. Upload Gambar / PDF -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center">1</span>
+                <span id="vmStep1Title">Unggah Gambar atau PDF</span>
+              </h3>
+              <span class="text-[11px] font-medium text-slate-400">JPG, PNG, WebP, PDF</span>
+            </div>
+
+            <div id="vmDropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center cursor-pointer hover:border-emerald-500 hover:bg-emerald-50/40 transition-all">
+              <input id="vmMediaInput" type="file" accept="image/*,application/pdf" multiple class="hidden" />
+              <div class="w-11 h-11 mx-auto rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2.5">
+                <i data-lucide="file-plus-2" class="w-5 h-5"></i>
+              </div>
+              <p class="text-sm font-semibold text-slate-800">Klik atau seret Gambar / File PDF ke sini</p>
+              <p class="text-xs text-slate-500 mt-1">Bisa memilih banyak gambar sekaligus atau dokumen PDF multi-halaman</p>
+            </div>
+
+            <div id="vmPdfProgressBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1.5">
+              <div class="flex justify-between text-xs font-medium text-emerald-800">
+                <span id="vmPdfStatusText">Membaca halaman PDF...</span>
+                <span id="vmPdfPercentText">0%</span>
+              </div>
+              <div class="w-full h-1.5 bg-emerald-200 rounded-full overflow-hidden">
+                <div id="vmPdfProgressBar" class="h-full bg-emerald-600 transition-all" style="width:0%"></div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnVmImportFromGallery" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition-colors">
+                <i data-lucide="import" class="w-3.5 h-3.5"></i>
+                Ambil dari Tab 1
+              </button>
+              <button id="btnVmDemoSlides" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                Isi Demo Slide
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Pengaturan Durasi Unlimited & Video -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center">2</span>
+                <span id="vmStep2Title">Pengaturan Video</span>
+              </h3>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Durasi Unlimited</span>
+            </div>
+
+            <div>
+              <label for="vmDefaultDuration" class="block text-xs font-medium text-slate-700 mb-1">Durasi Default per Slide (Detik — Tanpa Batas Maksimal)</label>
+              <div class="flex items-center gap-2">
+                <input id="vmDefaultDuration" type="number" min="0.5" step="0.5" value="3" class="w-28 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <span class="text-xs text-slate-500">detik/slide</span>
+                <button id="btnVmApplyDurationAll" type="button" class="ml-auto px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
+                  Terapkan Semua
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Anda bebas mengatur durasi tiap slide (detik hingga menit/jam) sesuai kebutuhan.</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="vmResolution" class="block text-xs font-medium text-slate-700 mb-1">Resolusi Video</label>
+                <select id="vmResolution" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="1280x720" selected>HD 720p (16:9)</option>
+                  <option value="1920x1080">Full HD 1080p (16:9)</option>
+                  <option value="720x1280">Vertikal Shorts/Reels (9:16)</option>
+                  <option value="1080x1080">Persegi / Square (1:1)</option>
+                </select>
+              </div>
+              <div>
+                <label for="vmTransition" class="block text-xs font-medium text-slate-700 mb-1">Transisi Slide</label>
+                <select id="vmTransition" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="fade" selected>Fade Halus</option>
+                  <option value="zoom">Zoom Ken Burns</option>
+                  <option value="slide">Geser (Slide)</option>
+                  <option value="cut">Potong Langsung</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 items-center">
+              <div>
+                <label for="vmFps" class="block text-xs font-medium text-slate-700 mb-1">Frame Rate (FPS)</label>
+                <select id="vmFps" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="24">24 FPS (Sinematik)</option>
+                  <option value="30" selected>30 FPS (Standar)</option>
+                </select>
+              </div>
+              <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-4">
+                <input id="vmShowSubtitle" type="checkbox" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+                <span>Tampilkan Subtitle di Video</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 3. Menu Sumber Suara & Database Bahasa (6 Bahasa) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center">3</span>
+                <span id="vmStep3Title">Sumber Suara &amp; Narasi</span>
+              </h3>
+              <span id="vmActiveAudioBadge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700">Mesin Suara</span>
+            </div>
+
+            <!-- 4 Audio Mode Tabs -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-slate-100 rounded-xl">
+              <button type="button" data-audio-mode="tts" class="audio-mode-tab px-2 py-2 rounded-lg text-[11px] font-semibold bg-white text-indigo-700 shadow-sm transition-all">
+                Mesin Suara
+              </button>
+              <button type="button" data-audio-mode="file" class="audio-mode-tab px-2 py-2 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition-all">
+                File Audio
+              </button>
+              <button type="button" data-audio-mode="mic" class="audio-mode-tab px-2 py-2 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition-all">
+                Mikrofon
+              </button>
+              <button type="button" data-audio-mode="none" class="audio-mode-tab px-2 py-2 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition-all">
+                Tanpa Suara
+              </button>
+            </div>
+
+            <!-- Panel A: Mesin Suara (Database 6 Bahasa) -->
+            <div id="audioPanelTts" class="space-y-3">
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="ttsLangSelect" class="block text-xs font-medium text-slate-700 mb-1">Database Bahasa</label>
+                  <select id="ttsLangSelect" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="id" selected>🇮🇩 Indonesia (id-ID)</option>
+                    <option value="en">🇬🇧 Inggris (en-US)</option>
+                    <option value="ko">🇰🇷 Korea (ko-KR)</option>
+                    <option value="ja">🇯🇵 Jepang (ja-JP)</option>
+                    <option value="de">🇩🇪 Jerman (de-DE)</option>
+                    <option value="ar">🇸🇦 Arab (ar-SA)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="ttsVoiceProfile" class="block text-xs font-medium text-slate-700 mb-1">Profil Mesin Suara</label>
+                  <select id="ttsVoiceProfile" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <div class="flex justify-between text-[11px] mb-1">
+                    <label for="ttsRate" class="font-medium text-slate-600">Kecepatan</label>
+                    <span id="ttsRateLabel" class="font-bold text-indigo-600">1.0x</span>
+                  </div>
+                  <input id="ttsRate" type="range" min="0.5" max="2.0" step="0.1" value="1.0" class="w-full accent-indigo-600 cursor-pointer" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px] mb-1">
+                    <label for="ttsPitch" class="font-medium text-slate-600">Nada (Pitch)</label>
+                    <span id="ttsPitchLabel" class="font-bold text-indigo-600">1.0</span>
+                  </div>
+                  <input id="ttsPitch" type="range" min="0.5" max="1.8" step="0.1" value="1.0" class="w-full accent-indigo-600 cursor-pointer" />
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="ttsScriptInput" class="text-xs font-medium text-slate-700">Teks Narasi Utama (atau isi per slide)</label>
+                  <button id="btnTtsInsertSample" type="button" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800">
+                    + Isi Contoh Bahasa Ini
+                  </button>
+                </div>
+                <textarea id="ttsScriptInput" rows="3" placeholder="Ketik teks narasi dalam bahasa pilihan Anda..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button id="btnTtsTest" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">
+                  <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                  Uji Suara
+                </button>
+                <button id="btnTtsStop" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
+                  Stop
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                Saat pratinjau/render, Mesin Suara otomatis membacakan teks tiap slide (atau narasi utama) sesuai bahasa database yang dipilih.
+              </p>
+            </div>
+
+            <!-- Panel B: Upload Audio dari Penyimpanan Perangkat -->
+            <div id="audioPanelFile" class="hidden space-y-3">
+              <div id="vmAudioDropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center cursor-pointer hover:border-indigo-400 hover:bg-slate-50 transition-all">
+                <input id="vmAudioFileInput" type="file" accept="audio/*" class="hidden" />
+                <i data-lucide="music" class="w-6 h-6 mx-auto text-indigo-600 mb-1.5"></i>
+                <p class="text-xs font-semibold text-slate-800">Pilih File Audio dari Penyimpanan Perangkat</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Mendukung MP3, WAV, OGG, M4A, WebM (Durasi Unlimited)</p>
+              </div>
+
+              <div id="vmAudioFileInfo" class="hidden space-y-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div class="flex items-center justify-between gap-2">
+                  <p id="vmAudioFileName" class="text-xs font-semibold text-slate-800 truncate">audio.mp3</p>
+                  <button id="btnVmClearAudioFile" type="button" class="text-[11px] font-semibold text-rose-600 hover:text-rose-700 shrink-0">Hapus</button>
+                </div>
+                <audio id="vmUploadedAudioPlayer" controls class="w-full h-9"></audio>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <label class="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                    <input id="vmLoopAudio" type="checkbox" checked class="w-3.5 h-3.5 rounded text-indigo-600" />
+                    <span>Ulangi audio (Loop)</span>
+                  </label>
+                  <button id="btnVmSyncDurationAudio" type="button" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800">
+                    Sesuaikan Durasi Slide ke Audio
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel C: Rekam Langsung Mikrofon Perangkat -->
+            <div id="audioPanelMic" class="hidden space-y-3">
+              <div class="rounded-xl bg-slate-900 p-3.5 text-white space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span id="micStatusText" class="text-xs font-semibold flex items-center gap-2 text-slate-200">
+                    <span id="micStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+                    Siap Merekam Mikrofon
+                  </span>
+                  <span id="micTimerText" class="font-mono text-xs font-bold text-emerald-400">00:00</span>
+                </div>
+                <canvas id="micVisualizerCanvas" width="360" height="54" class="w-full h-14 rounded-lg bg-slate-950/80"></canvas>
+                <div class="flex items-center gap-2">
+                  <button id="btnMicStart" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition-colors">
+                    <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+                    Mulai Rekam
+                  </button>
+                  <button id="btnMicStop" type="button" disabled class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-white transition-colors disabled:opacity-40">
+                    <i data-lucide="square" class="w-3.5 h-3.5"></i>
+                    Stop &amp; Simpan
+                  </button>
+                </div>
+              </div>
+
+              <div id="micRecordedBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-emerald-800">Rekaman Mikrofon Tersimpan</span>
+                  <div class="flex items-center gap-2">
+                    <button id="btnMicDownload" type="button" class="text-[11px] font-semibold text-emerald-700 hover:underline">Unduh</button>
+                    <button id="btnMicDelete" type="button" class="text-[11px] font-semibold text-rose-600 hover:underline">Hapus</button>
+                  </div>
+                </div>
+                <audio id="micAudioPlayer" controls class="w-full h-9"></audio>
+              </div>
+            </div>
+
+            <!-- Panel D: Tanpa Suara -->
+            <div id="audioPanelNone" class="hidden">
+              <p class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                Video akan dirender tanpa trek audio (bisu). Anda tetap dapat menambahkan teks subtitle pada setiap slide.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN: Preview Player, Render Engine & Slide Timeline -->
+        <section class="lg:col-span-7 space-y-5">
+          <!-- Preview & Render Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="monitor-play" class="w-4 h-4 text-emerald-600"></i>
+                Pratinjau &amp; Render Video
+              </h3>
+              <span id="vmPreviewMeta" class="text-xs font-medium text-slate-500">0 Slide • Total 00:00</span>
+            </div>
+
+            <!-- Live Canvas Stage -->
+            <div class="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-200 flex items-center justify-center min-h-[240px] max-h-[400px]">
+              <canvas id="vmPreviewCanvas" width="1280" height="720" class="max-w-full max-h-[380px] object-contain"></canvas>
+              <div id="vmCanvasEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 p-6 text-center">
+                <i data-lucide="film" class="w-10 h-10 mb-2 opacity-60"></i>
+                <p class="text-xs font-medium">Unggah gambar / PDF atau klik "Isi Demo Slide" untuk melihat pratinjau video</p>
+              </div>
+            </div>
+
+            <!-- Preview & Render Controls -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <button id="btnVmPreviewToggle" type="button" disabled class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors disabled:opacity-40">
+                <i data-lucide="play" class="w-4 h-4"></i>
+                <span id="btnVmPreviewText">Putar Pratinjau + Suara</span>
+              </button>
+              <button id="btnVmStartRender" type="button" disabled class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-md shadow-emerald-500/20 transition-all disabled:opacity-40">
+                <i data-lucide="video" class="w-4 h-4"></i>
+                <span id="btnVmRenderText">Render &amp; Buat Video</span>
+              </button>
+            </div>
+
+            <!-- Render Progress -->
+            <div id="vmRenderProgressBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span id="vmRenderStatusText" class="font-semibold text-emerald-900 animate-pulse-soft">Merender video...</span>
+                <span id="vmRenderPercentText" class="font-bold text-emerald-700">0%</span>
+              </div>
+              <div class="w-full h-2 bg-emerald-200 rounded-full overflow-hidden">
+                <div id="vmRenderProgressBar" class="h-full bg-emerald-600 rounded-full transition-all duration-150" style="width:0%"></div>
+              </div>
+              <div class="flex justify-end">
+                <button id="btnVmCancelRender" type="button" class="text-[11px] font-semibold text-rose-600 hover:text-rose-700">Batalkan Render</button>
+              </div>
+            </div>
+
+            <!-- Rendered Video Output -->
+            <div id="vmOutputBox" class="hidden rounded-xl bg-slate-50 border border-emerald-200 p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                  <h4 class="text-xs font-bold text-slate-900">Video Selesai Dibuat!</h4>
+                  <span id="vmOutputMeta" class="text-[11px] text-slate-500"></span>
+                </div>
+                <button id="btnVmDownloadVideo" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                  Unduh Video (.webm)
+                </button>
+              </div>
+              <video id="vmOutputVideo" controls class="w-full max-h-72 rounded-lg bg-black"></video>
+            </div>
+          </div>
+
+          <!-- Slide Timeline List -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="layers" class="w-4 h-4 text-indigo-600"></i>
+                Daftar &amp; Timeline Slide
+              </h3>
+              <button id="btnVmClearSlides" type="button" disabled class="text-xs font-semibold text-rose-600 hover:text-rose-700 disabled:opacity-40">
+                Hapus Semua Slide
+              </button>
+            </div>
+
+            <div id="vmEmptySlides" class="py-8 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/70">
+              <p class="text-xs font-semibold text-slate-700">Belum ada slide di timeline</p>
+              <p class="text-[11px] text-slate-500 mt-1">Tambahkan gambar, dokumen PDF, atau ambil gambar dari Tab 1 untuk mulai menyusun video.</p>
+            </div>
+
+            <div id="vmSlideList" class="hidden space-y-3 max-h-[520px] overflow-y-auto pr-1 custom-scrollbar"></div>
+          </div>
+        </section>
+      </div>
+    </div><!-- /#workspaceMediaToVideo -->
   </main>
 
   <!-- PDF Export Modal -->
@@ -1625,11 +2030,1270 @@
         }
       });
 
-      // Initialize Lucide Icons
+      // =========================================================================
+      // INTEGRATED 6-LANGUAGE & VOICE DATABASE + MEDIA/PDF-TO-VIDEO STUDIO
+      // =========================================================================
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+
+      const VOICE_LANGUAGE_DB = {
+        id: {
+          code: 'id-ID',
+          short: 'id',
+          name: 'Bahasa Indonesia',
+          dir: 'ltr',
+          ui: {
+            subtitle: 'Konversi Video ↔ Kumpulan Gambar & PDF + Audio 6 Bahasa tanpa API key',
+            tab1: 'Video → Gambar & PDF',
+            tab2: 'Gambar / PDF → Video',
+            vmBannerTitle: 'Pembuat Video dari Gambar & PDF — Durasi Unlimited',
+            vmBannerDesc: 'Ubah kumpulan gambar atau halaman PDF menjadi video berdurasi tanpa batas dengan pilihan suara rekaman perangkat, mikrofon langsung, atau mesin suara 6 bahasa.',
+            step1: 'Unggah Gambar atau PDF',
+            step2: 'Pengaturan Video',
+            step3: 'Sumber Suara & Narasi'
+          },
+          profiles: [
+            { id: 'id_narrator', label: 'Narator Profesional (Seimbang)', rate: 1.0, pitch: 1.0 },
+            { id: 'id_news', label: 'Pembawa Berita (Tegas & Jelas)', rate: 1.08, pitch: 0.95 },
+            { id: 'id_edu', label: 'Suara Edukasi (Ramah & Lembut)', rate: 0.94, pitch: 1.12 }
+          ],
+          sampleScript: 'Selamat datang di presentasi video ini. Setiap gambar dan halaman dokumen telah disusun secara otomatis dengan kualitas tinggi dan durasi tanpa batas.'
+        },
+        en: {
+          code: 'en-US',
+          short: 'en',
+          name: 'English',
+          dir: 'ltr',
+          ui: {
+            subtitle: 'Convert Video ↔ Image Collection & PDF + 6-Language Audio with Zero API Key',
+            tab1: 'Video → Images & PDF',
+            tab2: 'Images / PDF → Video',
+            vmBannerTitle: 'Image & PDF to Video Maker — Unlimited Duration',
+            vmBannerDesc: 'Turn your images or PDF pages into an unlimited-length video with device audio files, live microphone recording, or the built-in 6-language voice engine.',
+            step1: 'Upload Images or PDF',
+            step2: 'Video Settings',
+            step3: 'Audio Source & Narration'
+          },
+          profiles: [
+            { id: 'en_studio', label: 'Studio Narrator (Balanced)', rate: 1.0, pitch: 1.0 },
+            { id: 'en_doc', label: 'Documentary Deep Voice', rate: 0.92, pitch: 0.85 },
+            { id: 'en_bright', label: 'Bright Presenter', rate: 1.08, pitch: 1.12 }
+          ],
+          sampleScript: 'Welcome to this visual presentation. Every image and document page has been arranged cleanly into a smooth video with unlimited duration.'
+        },
+        ko: {
+          code: 'ko-KR',
+          short: 'ko',
+          name: '한국어 (Korea)',
+          dir: 'ltr',
+          ui: {
+            subtitle: 'API 키 없이 비디오 ↔ 이미지 및 PDF 변환 + 6개국어 음성 스튜디오',
+            tab1: '비디오 → 이미지 & PDF',
+            tab2: '이미지 / PDF → 비디오',
+            vmBannerTitle: '이미지 및 PDF 비디오 제작기 — 무제한 재생 시간',
+            vmBannerDesc: '이미지나 PDF 문서를 무제한 길이의 비디오로 변환하고 기기 오디오, 마이크 녹음 또는 6개국어 음성 엔진을 추가하세요.',
+            step1: '이미지 또는 PDF 업로드',
+            step2: '비디오 설정',
+            step3: '오디오 및 내레이션'
+          },
+          profiles: [
+            { id: 'ko_std', label: '표준 아나운서 (Standar)', rate: 1.0, pitch: 1.0 },
+            { id: 'ko_soft', label: '부드러운 내레이션 (Lembut)', rate: 0.94, pitch: 1.1 },
+            { id: 'ko_fast', label: '활기찬 프레젠터 (Cepat)', rate: 1.1, pitch: 1.05 }
+          ],
+          sampleScript: '안녕하세요. 이 영상은 이미지와 PDF 문서를 바탕으로 제작되었습니다. 원하는 시간만큼 자유롭게 슬라이드를 구성할 수 있습니다.'
+        },
+        ja: {
+          code: 'ja-JP',
+          short: 'ja',
+          name: '日本語 (Jepang)',
+          dir: 'ltr',
+          ui: {
+            subtitle: 'APIキー不要で動画 ↔ 画像・PDF変換 + 6言語音声スタジオ',
+            tab1: '動画 → 画像 & PDF',
+            tab2: '画像 / PDF → 動画',
+            vmBannerTitle: '画像・PDFから動画を作成 — 時間無制限',
+            vmBannerDesc: '複数の画像やPDFページを時間無制限の動画に変換し、端末の音声、マイク録音、または6言語音声エンジンを組み合わせられます。',
+            step1: '画像またはPDFをアップロード',
+            step2: '動画設定',
+            step3: '音声ソースとナレーション'
+          },
+          profiles: [
+            { id: 'ja_std', label: '標準ナレーター (Standar)', rate: 1.0, pitch: 1.0 },
+            { id: 'ja_calm', label: '落ち着いた解説 (Tenang)', rate: 0.92, pitch: 0.9 },
+            { id: 'ja_clear', label: '明るいガイド (Cerah)', rate: 1.06, pitch: 1.12 }
+          ],
+          sampleScript: 'こんにちは。この動画は画像とPDFドキュメントから自動生成されました。再生時間の制限なく自由に編集できます。'
+        },
+        de: {
+          code: 'de-DE',
+          short: 'de',
+          name: 'Deutsch (Jerman)',
+          dir: 'ltr',
+          ui: {
+            subtitle: 'Video ↔ Bilder & PDF Konverter + 6-Sprachen-Audio ohne API-Key',
+            tab1: 'Video → Bilder & PDF',
+            tab2: 'Bilder / PDF → Video',
+            vmBannerTitle: 'Bilder- & PDF-zu-Video-Studio — Unbegrenzte Dauer',
+            vmBannerDesc: 'Verwandeln Sie Bilder oder PDF-Seiten in Videos ohne Zeitlimit mit Gerätedateien, Mikrofonaufnahme oder der integrierten 6-Sprachen-Stimme.',
+            step1: 'Bilder oder PDF hochladen',
+            step2: 'Videoeinstellungen',
+            step3: 'Audioquelle & Sprechertext'
+          },
+          profiles: [
+            { id: 'de_std', label: 'Studio-Sprecher (Standar)', rate: 1.0, pitch: 1.0 },
+            { id: 'de_doc', label: 'Dokumentation (Tegas)', rate: 0.94, pitch: 0.88 },
+            { id: 'de_clear', label: 'Präsentation (Jelas)', rate: 1.06, pitch: 1.08 }
+          ],
+          sampleScript: 'Willkommen zu dieser Videopräsentation. Alle Bilder und PDF-Seiten wurden ohne Zeitbegrenzung übersichtlich zusammengestellt.'
+        },
+        ar: {
+          code: 'ar-SA',
+          short: 'ar',
+          name: 'العربية (Arab)',
+          dir: 'rtl',
+          ui: {
+            subtitle: 'تحويل الفيديو ↔ الصور وملفات PDF + صوت بـ 6 لغات بدون مفتاح API',
+            tab1: 'فيديو ← صور و PDF',
+            tab2: 'صور / PDF ← فيديو',
+            vmBannerTitle: 'صانع الفيديو من الصور و PDF — مدة غير محدودة',
+            vmBannerDesc: 'حوّل مجموعة الصور أو صفحات PDF إلى فيديو بمدة غير محدودة مع إضافة صوت من جهازك أو الميكروفون أو محرك الصوت بـ 6 لغات.',
+            step1: 'رفع الصور أو ملف PDF',
+            step2: 'إعدادات الفيديو',
+            step3: 'مصدر الصوت والتعليق الصوتي'
+          },
+          profiles: [
+            { id: 'ar_fusha', label: 'معلق فصحى رسمي (Fusha Formal)', rate: 0.96, pitch: 0.95 },
+            { id: 'ar_edu', label: 'شرح تعليمي واضح (Edukasi)', rate: 0.92, pitch: 1.05 },
+            { id: 'ar_pres', label: 'تقديم حيوي (Presentasi)', rate: 1.05, pitch: 1.0 }
+          ],
+          sampleScript: 'مرحباً بكم في هذا العرض المرئي. تم تحويل الصور وصفحات المستند إلى فيديو احترافي بمدة غير محدودة.'
+        }
+      };
+
+      const vmState = {
+        activeStudio: 'v2i', // 'v2i' | 'm2v'
+        appLang: 'id',
+        slides: [], // { id, dataUrl, imgEl, duration, narration, sourceLabel, width, height }
+        nextSlideId: 1,
+        audioMode: 'tts', // 'tts' | 'file' | 'mic' | 'none'
+        uploadedAudioFile: null,
+        uploadedAudioUrl: null,
+        uploadedAudioDuration: 0,
+        micStream: null,
+        micRecorder: null,
+        micChunks: [],
+        micRecording: false,
+        micStartTime: 0,
+        micTimerInterval: null,
+        micAnimFrame: null,
+        micBlob: null,
+        micAudioUrl: null,
+        isPreviewing: false,
+        previewRaf: null,
+        isRendering: false,
+        cancelRender: false,
+        renderedVideoUrl: null,
+        renderedBlob: null,
+        systemVoices: []
+      };
+
+      const vmEl = {
+        appLanguageSelect: document.getElementById('appLanguageSelect'),
+        headerSubtitle: document.getElementById('headerSubtitle'),
+        tabVideoToImg: document.getElementById('tabVideoToImg'),
+        tabMediaToVideo: document.getElementById('tabMediaToVideo'),
+        tabLabel1: document.getElementById('tabLabel1'),
+        tabLabel2: document.getElementById('tabLabel2'),
+        workspaceVideoToImg: document.getElementById('workspaceVideoToImg'),
+        workspaceMediaToVideo: document.getElementById('workspaceMediaToVideo'),
+        btnSendToVideoMaker: document.getElementById('btnSendToVideoMaker'),
+
+        vmBannerTitle: document.getElementById('vmBannerTitle'),
+        vmBannerDesc: document.getElementById('vmBannerDesc'),
+        vmStep1Title: document.getElementById('vmStep1Title'),
+        vmStep2Title: document.getElementById('vmStep2Title'),
+        vmStep3Title: document.getElementById('vmStep3Title'),
+        vmStatSlides: document.getElementById('vmStatSlides'),
+        vmStatDuration: document.getElementById('vmStatDuration'),
+
+        vmDropZone: document.getElementById('vmDropZone'),
+        vmMediaInput: document.getElementById('vmMediaInput'),
+        vmPdfProgressBox: document.getElementById('vmPdfProgressBox'),
+        vmPdfStatusText: document.getElementById('vmPdfStatusText'),
+        vmPdfPercentText: document.getElementById('vmPdfPercentText'),
+        vmPdfProgressBar: document.getElementById('vmPdfProgressBar'),
+        btnVmImportFromGallery: document.getElementById('btnVmImportFromGallery'),
+        btnVmDemoSlides: document.getElementById('btnVmDemoSlides'),
+
+        vmDefaultDuration: document.getElementById('vmDefaultDuration'),
+        btnVmApplyDurationAll: document.getElementById('btnVmApplyDurationAll'),
+        vmResolution: document.getElementById('vmResolution'),
+        vmTransition: document.getElementById('vmTransition'),
+        vmFps: document.getElementById('vmFps'),
+        vmShowSubtitle: document.getElementById('vmShowSubtitle'),
+
+        vmActiveAudioBadge: document.getElementById('vmActiveAudioBadge'),
+        audioModeTabs: document.querySelectorAll('.audio-mode-tab'),
+        audioPanelTts: document.getElementById('audioPanelTts'),
+        audioPanelFile: document.getElementById('audioPanelFile'),
+        audioPanelMic: document.getElementById('audioPanelMic'),
+        audioPanelNone: document.getElementById('audioPanelNone'),
+
+        ttsLangSelect: document.getElementById('ttsLangSelect'),
+        ttsVoiceProfile: document.getElementById('ttsVoiceProfile'),
+        ttsRate: document.getElementById('ttsRate'),
+        ttsRateLabel: document.getElementById('ttsRateLabel'),
+        ttsPitch: document.getElementById('ttsPitch'),
+        ttsPitchLabel: document.getElementById('ttsPitchLabel'),
+        ttsScriptInput: document.getElementById('ttsScriptInput'),
+        btnTtsInsertSample: document.getElementById('btnTtsInsertSample'),
+        btnTtsTest: document.getElementById('btnTtsTest'),
+        btnTtsStop: document.getElementById('btnTtsStop'),
+
+        vmAudioDropZone: document.getElementById('vmAudioDropZone'),
+        vmAudioFileInput: document.getElementById('vmAudioFileInput'),
+        vmAudioFileInfo: document.getElementById('vmAudioFileInfo'),
+        vmAudioFileName: document.getElementById('vmAudioFileName'),
+        vmUploadedAudioPlayer: document.getElementById('vmUploadedAudioPlayer'),
+        btnVmClearAudioFile: document.getElementById('btnVmClearAudioFile'),
+        vmLoopAudio: document.getElementById('vmLoopAudio'),
+        btnVmSyncDurationAudio: document.getElementById('btnVmSyncDurationAudio'),
+
+        micStatusText: document.getElementById('micStatusText'),
+        micStatusDot: document.getElementById('micStatusDot'),
+        micTimerText: document.getElementById('micTimerText'),
+        micVisualizerCanvas: document.getElementById('micVisualizerCanvas'),
+        btnMicStart: document.getElementById('btnMicStart'),
+        btnMicStop: document.getElementById('btnMicStop'),
+        micRecordedBox: document.getElementById('micRecordedBox'),
+        micAudioPlayer: document.getElementById('micAudioPlayer'),
+        btnMicDownload: document.getElementById('btnMicDownload'),
+        btnMicDelete: document.getElementById('btnMicDelete'),
+
+        vmPreviewMeta: document.getElementById('vmPreviewMeta'),
+        vmPreviewCanvas: document.getElementById('vmPreviewCanvas'),
+        vmCanvasEmptyOverlay: document.getElementById('vmCanvasEmptyOverlay'),
+        btnVmPreviewToggle: document.getElementById('btnVmPreviewToggle'),
+        btnVmPreviewText: document.getElementById('btnVmPreviewText'),
+        btnVmStartRender: document.getElementById('btnVmStartRender'),
+        btnVmRenderText: document.getElementById('btnVmRenderText'),
+        vmRenderProgressBox: document.getElementById('vmRenderProgressBox'),
+        vmRenderStatusText: document.getElementById('vmRenderStatusText'),
+        vmRenderPercentText: document.getElementById('vmRenderPercentText'),
+        vmRenderProgressBar: document.getElementById('vmRenderProgressBar'),
+        btnVmCancelRender: document.getElementById('btnVmCancelRender'),
+
+        vmOutputBox: document.getElementById('vmOutputBox'),
+        vmOutputMeta: document.getElementById('vmOutputMeta'),
+        vmOutputVideo: document.getElementById('vmOutputVideo'),
+        btnVmDownloadVideo: document.getElementById('btnVmDownloadVideo'),
+
+        btnVmClearSlides: document.getElementById('btnVmClearSlides'),
+        vmEmptySlides: document.getElementById('vmEmptySlides'),
+        vmSlideList: document.getElementById('vmSlideList')
+      };
+
+      // Sync Send-to-Video button in Tab 1 whenever gallery updates
+      const origRenderGallery = renderGallery;
+      renderGallery = function() {
+        origRenderGallery();
+        const selCount = state.frames.filter(f => f.selected).length;
+        if (vmEl.btnSendToVideoMaker) {
+          vmEl.btnSendToVideoMaker.disabled = selCount === 0;
+        }
+      };
+
+      // Studio Tab Switcher
+      function switchStudio(studio) {
+        vmState.activeStudio = studio;
+        const isV2I = studio === 'v2i';
+        vmEl.workspaceVideoToImg.classList.toggle('hidden', !isV2I);
+        vmEl.workspaceMediaToVideo.classList.toggle('hidden', isV2I);
+
+        vmEl.tabVideoToImg.className = isV2I
+          ? 'studio-tab flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-xs sm:text-sm font-bold transition-all bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
+          : 'studio-tab flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+
+        vmEl.tabMediaToVideo.className = !isV2I
+          ? 'studio-tab flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-xs sm:text-sm font-bold transition-all bg-emerald-600 text-white shadow-md shadow-emerald-500/20'
+          : 'studio-tab flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+
+        if (!isV2I) drawSlidePreview(0);
+      }
+
+      vmEl.tabVideoToImg.addEventListener('click', () => switchStudio('v2i'));
+      vmEl.tabMediaToVideo.addEventListener('click', () => switchStudio('m2v'));
+
+      // Integrated App Language Database Switcher
+      function applyAppLanguage(langKey) {
+        const cfg = VOICE_LANGUAGE_DB[langKey] || VOICE_LANGUAGE_DB.id;
+        vmState.appLang = langKey;
+        vmEl.headerSubtitle.textContent = cfg.ui.subtitle;
+        vmEl.tabLabel1.textContent = cfg.ui.tab1;
+        vmEl.tabLabel2.textContent = cfg.ui.tab2;
+        vmEl.vmBannerTitle.textContent = cfg.ui.vmBannerTitle;
+        vmEl.vmBannerDesc.textContent = cfg.ui.vmBannerDesc;
+        vmEl.vmStep1Title.textContent = cfg.ui.step1;
+        vmEl.vmStep2Title.textContent = cfg.ui.step2;
+        vmEl.vmStep3Title.textContent = cfg.ui.step3;
+
+        // Sync Voice Engine language automatically
+        vmEl.ttsLangSelect.value = langKey;
+        vmEl.ttsScriptInput.dir = cfg.dir;
+        populateVoiceProfiles(langKey);
+      }
+
+      vmEl.appLanguageSelect.addEventListener('change', (e) => {
+        applyAppLanguage(e.target.value);
+        const cfg = VOICE_LANGUAGE_DB[e.target.value] || VOICE_LANGUAGE_DB.id;
+        showToast(`Bahasa aplikasi & database suara diatur ke ${cfg.name}.`, 'info');
+      });
+
+      // Voice Database & SpeechSynthesis Loader
+      function loadSystemVoices() {
+        if ('speechSynthesis' in window) {
+          vmState.systemVoices = window.speechSynthesis.getVoices() || [];
+          populateVoiceProfiles(vmEl.ttsLangSelect.value);
+        }
+      }
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.onvoiceschanged = loadSystemVoices;
+        loadSystemVoices();
+      }
+
+      function populateVoiceProfiles(langKey) {
+        const cfg = VOICE_LANGUAGE_DB[langKey] || VOICE_LANGUAGE_DB.id;
+        const matchingSys = vmState.systemVoices.filter(v =>
+          v.lang && v.lang.toLowerCase().startsWith(cfg.short.toLowerCase())
+        );
+
+        let optionsHtml = '';
+        if (matchingSys.length > 0) {
+          optionsHtml += '<optgroup label="Suara Sistem Perangkat">';
+          matchingSys.forEach((v, idx) => {
+            optionsHtml += `<option value="sys:${idx}">${escapeHtml(v.name)} (${v.lang})</option>`;
+          });
+          optionsHtml += '</optgroup>';
+        }
+        optionsHtml += '<optgroup label="Profil Database Aplikasi">';
+        cfg.profiles.forEach((p) => {
+          optionsHtml += `<option value="preset:${p.id}">${escapeHtml(p.label)}</option>`;
+        });
+        optionsHtml += '</optgroup>';
+
+        vmEl.ttsVoiceProfile.innerHTML = optionsHtml;
+        vmEl.ttsScriptInput.dir = cfg.dir;
+      }
+
+      vmEl.ttsLangSelect.addEventListener('change', (e) => {
+        populateVoiceProfiles(e.target.value);
+      });
+
+      vmEl.ttsVoiceProfile.addEventListener('change', () => {
+        const val = vmEl.ttsVoiceProfile.value;
+        if (val.startsWith('preset:')) {
+          const presetId = val.replace('preset:', '');
+          const cfg = VOICE_LANGUAGE_DB[vmEl.ttsLangSelect.value] || VOICE_LANGUAGE_DB.id;
+          const p = cfg.profiles.find(x => x.id === presetId);
+          if (p) {
+            vmEl.ttsRate.value = p.rate;
+            vmEl.ttsRateLabel.textContent = `${p.rate.toFixed(1)}x`;
+            vmEl.ttsPitch.value = p.pitch;
+            vmEl.ttsPitchLabel.textContent = `${p.pitch.toFixed(1)}`;
+          }
+        }
+      });
+
+      vmEl.ttsRate.addEventListener('input', () => {
+        vmEl.ttsRateLabel.textContent = `${parseFloat(vmEl.ttsRate.value).toFixed(1)}x`;
+      });
+      vmEl.ttsPitch.addEventListener('input', () => {
+        vmEl.ttsPitchLabel.textContent = `${parseFloat(vmEl.ttsPitch.value).toFixed(1)}`;
+      });
+
+      vmEl.btnTtsInsertSample.addEventListener('click', () => {
+        const cfg = VOICE_LANGUAGE_DB[vmEl.ttsLangSelect.value] || VOICE_LANGUAGE_DB.id;
+        vmEl.ttsScriptInput.value = cfg.sampleScript;
+        showToast(`Contoh narasi ${cfg.name} berhasil dimasukkan.`, 'success');
+      });
+
+      function speakTextWithDatabase(text) {
+        if (!('speechSynthesis' in window)) {
+          showToast('Browser ini tidak mendukung SpeechSynthesis.', 'warning');
+          return;
+        }
+        const clean = (text || '').trim();
+        if (!clean) return;
+
+        window.speechSynthesis.cancel();
+        const langKey = vmEl.ttsLangSelect.value;
+        const cfg = VOICE_LANGUAGE_DB[langKey] || VOICE_LANGUAGE_DB.id;
+        const utter = new SpeechSynthesisUtterance(clean);
+        utter.lang = cfg.code;
+        utter.rate = parseFloat(vmEl.ttsRate.value) || 1.0;
+        utter.pitch = parseFloat(vmEl.ttsPitch.value) || 1.0;
+
+        const matchingSys = vmState.systemVoices.filter(v =>
+          v.lang && v.lang.toLowerCase().startsWith(cfg.short.toLowerCase())
+        );
+        const selVal = vmEl.ttsVoiceProfile.value || '';
+        if (selVal.startsWith('sys:')) {
+          const idx = parseInt(selVal.replace('sys:', ''), 10);
+          if (matchingSys[idx]) utter.voice = matchingSys[idx];
+        } else if (matchingSys.length > 0) {
+          utter.voice = matchingSys[0];
+        }
+
+        window.speechSynthesis.speak(utter);
+      }
+
+      vmEl.btnTtsTest.addEventListener('click', () => {
+        const cfg = VOICE_LANGUAGE_DB[vmEl.ttsLangSelect.value] || VOICE_LANGUAGE_DB.id;
+        const txt = vmEl.ttsScriptInput.value.trim() || cfg.sampleScript;
+        if (!vmEl.ttsScriptInput.value.trim()) vmEl.ttsScriptInput.value = txt;
+        speakTextWithDatabase(txt);
+        showToast(`Memutar suara ${cfg.name}...`, 'info');
+      });
+
+      vmEl.btnTtsStop.addEventListener('click', () => {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      });
+
+      // Audio Mode Tabs
+      vmEl.audioModeTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          vmState.audioMode = tab.dataset.audioMode;
+          const badgeNames = {
+            tts: 'Mesin Suara',
+            file: 'File Perangkat',
+            mic: 'Mikrofon',
+            none: 'Tanpa Suara'
+          };
+          vmEl.vmActiveAudioBadge.textContent = badgeNames[vmState.audioMode] || 'Audio';
+
+          vmEl.audioModeTabs.forEach((t) => {
+            const active = t.dataset.audioMode === vmState.audioMode;
+            t.className = active
+              ? 'audio-mode-tab px-2 py-2 rounded-lg text-[11px] font-semibold bg-white text-indigo-700 shadow-sm transition-all'
+              : 'audio-mode-tab px-2 py-2 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition-all';
+          });
+
+          vmEl.audioPanelTts.classList.toggle('hidden', vmState.audioMode !== 'tts');
+          vmEl.audioPanelFile.classList.toggle('hidden', vmState.audioMode !== 'file');
+          vmEl.audioPanelMic.classList.toggle('hidden', vmState.audioMode !== 'mic');
+          vmEl.audioPanelNone.classList.toggle('hidden', vmState.audioMode !== 'none');
+        });
+      });
+
+      // Audio File Upload (Penyimpanan Perangkat)
+      vmEl.vmAudioDropZone.addEventListener('click', () => vmEl.vmAudioFileInput.click());
+      vmEl.vmAudioFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (vmState.uploadedAudioUrl) URL.revokeObjectURL(vmState.uploadedAudioUrl);
+        vmState.uploadedAudioFile = file;
+        vmState.uploadedAudioUrl = URL.createObjectURL(file);
+        vmEl.vmAudioFileName.textContent = file.name;
+        vmEl.vmUploadedAudioPlayer.src = vmState.uploadedAudioUrl;
+        vmEl.vmAudioFileInfo.classList.remove('hidden');
+
+        vmEl.vmUploadedAudioPlayer.onloadedmetadata = () => {
+          vmState.uploadedAudioDuration = vmEl.vmUploadedAudioPlayer.duration || 0;
+          showToast(`Audio "${file.name}" (${formatTotalClock(vmState.uploadedAudioDuration)}) siap digunakan.`, 'success');
+        };
+      });
+
+      vmEl.btnVmClearAudioFile.addEventListener('click', () => {
+        if (vmState.uploadedAudioUrl) URL.revokeObjectURL(vmState.uploadedAudioUrl);
+        vmState.uploadedAudioFile = null;
+        vmState.uploadedAudioUrl = null;
+        vmState.uploadedAudioDuration = 0;
+        vmEl.vmAudioFileInput.value = '';
+        vmEl.vmUploadedAudioPlayer.removeAttribute('src');
+        vmEl.vmAudioFileInfo.classList.add('hidden');
+      });
+
+      vmEl.btnVmSyncDurationAudio.addEventListener('click', () => {
+        if (!vmState.uploadedAudioDuration || vmState.slides.length === 0) {
+          showToast('Pastikan slide dan file audio sudah dimuat terlebih dahulu.', 'warning');
+          return;
+        }
+        const perSlide = Math.max(0.5, Number((vmState.uploadedAudioDuration / vmState.slides.length).toFixed(1)));
+        vmState.slides.forEach(sl => { sl.duration = perSlide; });
+        vmEl.vmDefaultDuration.value = perSlide;
+        renderSlideList();
+        showToast(`Durasi tiap slide disesuaikan menjadi ${perSlide} detik mengikuti panjang audio.`, 'success');
+      });
+
+      // Live Microphone Recording (Mikrofon Perangkat)
+      function drawIdleMicCanvas() {
+        const c = vmEl.micVisualizerCanvas;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, c.height / 2);
+        ctx.lineTo(c.width, c.height / 2);
+        ctx.stroke();
+      }
+      drawIdleMicCanvas();
+
+      vmEl.btnMicStart.addEventListener('click', async () => {
+        if (vmState.micRecording) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Browser tidak mendukung perekaman mikrofon.', 'error');
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          vmState.micStream = stream;
+          vmState.micChunks = [];
+
+          const recorder = new MediaRecorder(stream);
+          vmState.micRecorder = recorder;
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) vmState.micChunks.push(ev.data);
+          };
+          recorder.onstop = () => {
+            const blob = new Blob(vmState.micChunks, { type: recorder.mimeType || 'audio/webm' });
+            if (vmState.micAudioUrl) URL.revokeObjectURL(vmState.micAudioUrl);
+            vmState.micBlob = blob;
+            vmState.micAudioUrl = URL.createObjectURL(blob);
+            vmEl.micAudioPlayer.src = vmState.micAudioUrl;
+            vmEl.micRecordedBox.classList.remove('hidden');
+            showToast('Rekaman suara mikrofon berhasil disimpan!', 'success');
+          };
+
+          // Audio Visualizer
+          const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const src = audioCtx.createMediaStreamSource(stream);
+          const analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 64;
+          src.connect(analyser);
+          const dataArr = new Uint8Array(analyser.frequencyBinCount);
+
+          const drawBars = () => {
+            if (!vmState.micRecording) {
+              audioCtx.close().catch(() => {});
+              drawIdleMicCanvas();
+              return;
+            }
+            vmState.micAnimFrame = requestAnimationFrame(drawBars);
+            analyser.getByteFrequencyData(dataArr);
+            const c = vmEl.micVisualizerCanvas;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, c.width, c.height);
+            const barW = (c.width / dataArr.length) - 2;
+            dataArr.forEach((val, idx) => {
+              const barH = Math.max(4, (val / 255) * (c.height - 8));
+              ctx.fillStyle = '#10b981';
+              ctx.fillRect(idx * (barW + 2), c.height - barH - 2, barW, barH);
+            });
+          };
+
+          recorder.start();
+          vmState.micRecording = true;
+          vmState.micStartTime = Date.now();
+          vmEl.btnMicStart.disabled = true;
+          vmEl.btnMicStop.disabled = false;
+          vmEl.micStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse';
+          vmEl.micStatusText.lastChild.textContent = ' Sedang Merekam (Unlimited)...';
+
+          if (vmState.micTimerInterval) clearInterval(vmState.micTimerInterval);
+          vmState.micTimerInterval = setInterval(() => {
+            const elapsed = (Date.now() - vmState.micStartTime) / 1000;
+            vmEl.micTimerText.textContent = formatTotalClock(elapsed);
+          }, 250);
+
+          drawBars();
+        } catch (err) {
+          showToast('Izin mikrofon ditolak atau perangkat mikrofon tidak ditemukan.', 'error');
+        }
+      });
+
+      vmEl.btnMicStop.addEventListener('click', () => {
+        if (!vmState.micRecording) return;
+        vmState.micRecording = false;
+        if (vmState.micTimerInterval) clearInterval(vmState.micTimerInterval);
+        if (vmState.micAnimFrame) cancelAnimationFrame(vmState.micAnimFrame);
+        if (vmState.micRecorder && vmState.micRecorder.state !== 'inactive') {
+          vmState.micRecorder.stop();
+        }
+        if (vmState.micStream) {
+          vmState.micStream.getTracks().forEach(t => t.stop());
+          vmState.micStream = null;
+        }
+        vmEl.btnMicStart.disabled = false;
+        vmEl.btnMicStop.disabled = true;
+        vmEl.micStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+        vmEl.micStatusText.lastChild.textContent = ' Rekaman Selesai';
+      });
+
+      vmEl.btnMicDownload.addEventListener('click', () => {
+        if (!vmState.micAudioUrl) return;
+        const a = document.createElement('a');
+        a.href = vmState.micAudioUrl;
+        a.download = `rekaman_mikrofon_${Date.now()}.webm`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      });
+
+      vmEl.btnMicDelete.addEventListener('click', () => {
+        if (vmState.micAudioUrl) URL.revokeObjectURL(vmState.micAudioUrl);
+        vmState.micBlob = null;
+        vmState.micAudioUrl = null;
+        vmEl.micAudioPlayer.removeAttribute('src');
+        vmEl.micRecordedBox.classList.add('hidden');
+        vmEl.micTimerText.textContent = '00:00';
+      });
+
+      // Slide Creation Helpers (Images & PDF)
+      function loadImageElement(dataUrl) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = dataUrl;
+        });
+      }
+
+      async function addSlideFromDataUrl(dataUrl, sourceLabel, narration = '') {
+        const imgEl = await loadImageElement(dataUrl);
+        const defDur = Math.max(0.5, parseFloat(vmEl.vmDefaultDuration.value) || 3);
+        vmState.slides.push({
+          id: vmState.nextSlideId++,
+          dataUrl,
+          imgEl,
+          duration: defDur,
+          narration,
+          sourceLabel,
+          width: imgEl.naturalWidth || 1280,
+          height: imgEl.naturalHeight || 720
+        });
+      }
+
+      async function handleVmMediaFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (files.length === 0) return;
+
+        let addedCount = 0;
+        for (const file of files) {
+          if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+            if (!window.pdfjsLib) {
+              showToast('Pustaka pembaca PDF belum siap.', 'error');
+              continue;
+            }
+            try {
+              vmEl.vmPdfProgressBox.classList.remove('hidden');
+              vmEl.vmPdfStatusText.textContent = `Membaca PDF: ${file.name}...`;
+              const arrayBuffer = await file.arrayBuffer();
+              const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+              const numPages = pdf.numPages;
+
+              for (let p = 1; p <= numPages; p++) {
+                const pct = Math.round((p / numPages) * 100);
+                vmEl.vmPdfStatusText.textContent = `Merender halaman PDF ${p}/${numPages}...`;
+                vmEl.vmPdfPercentText.textContent = `${pct}%`;
+                vmEl.vmPdfProgressBar.style.width = `${pct}%`;
+
+                const page = await pdf.getPage(p);
+                const viewport = page.getViewport({ scale: 1.6 });
+                const pdfCanvas = document.createElement('canvas');
+                pdfCanvas.width = viewport.width;
+                pdfCanvas.height = viewport.height;
+                const pCtx = pdfCanvas.getContext('2d');
+                pCtx.fillStyle = '#ffffff';
+                pCtx.fillRect(0, 0, pdfCanvas.width, pdfCanvas.height);
+                await page.render({ canvasContext: pCtx, viewport }).promise;
+
+                const dataUrl = pdfCanvas.toDataURL('image/jpeg', 0.92);
+                await addSlideFromDataUrl(dataUrl, `PDF Hal ${p}`);
+                addedCount++;
+              }
+            } catch (err) {
+              showToast(`Gagal membaca PDF ${file.name}.`, 'error');
+            } finally {
+              vmEl.vmPdfProgressBox.classList.add('hidden');
+            }
+          } else if (file.type.startsWith('image/')) {
+            const dataUrl = await new Promise((resolve) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result);
+              reader.readAsDataURL(file);
+            });
+            await addSlideFromDataUrl(dataUrl, file.name.slice(0, 18));
+            addedCount++;
+          }
+        }
+
+        if (addedCount > 0) {
+          renderSlideList();
+          drawSlidePreview(0);
+          showToast(`${addedCount} slide berhasil ditambahkan ke timeline video!`, 'success');
+        }
+      }
+
+      // Dropzone events for Tab 2
+      vmEl.vmDropZone.addEventListener('click', () => vmEl.vmMediaInput.click());
+      vmEl.vmMediaInput.addEventListener('change', (e) => {
+        handleVmMediaFiles(e.target.files);
+        e.target.value = '';
+      });
+
+      ['dragenter', 'dragover'].forEach((evt) => {
+        vmEl.vmDropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          vmEl.vmDropZone.classList.add('dropzone-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evt) => {
+        vmEl.vmDropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          vmEl.vmDropZone.classList.remove('dropzone-active');
+        });
+      });
+      vmEl.vmDropZone.addEventListener('drop', (e) => {
+        if (e.dataTransfer && e.dataTransfer.files) {
+          handleVmMediaFiles(e.dataTransfer.files);
+        }
+      });
+
+      // Import from Tab 1 Gallery
+      async function importSelectedFromTab1(switchTabAfter = false) {
+        const selected = state.frames.filter(f => f.selected);
+        if (selected.length === 0) {
+          showToast('Belum ada gambar terpilih di Tab 1 (Video → Gambar).', 'warning');
+          return;
+        }
+        for (let i = 0; i < selected.length; i++) {
+          const f = selected[i];
+          await addSlideFromDataUrl(f.dataUrl, `Galeri #${i + 1}`, f.caption || '');
+        }
+        renderSlideList();
+        if (switchTabAfter) switchStudio('m2v');
+        drawSlidePreview(0);
+        showToast(`${selected.length} gambar diimpor ke Pembuat Video!`, 'success');
+      }
+
+      vmEl.btnVmImportFromGallery.addEventListener('click', () => importSelectedFromTab1(false));
+      vmEl.btnSendToVideoMaker.addEventListener('click', () => importSelectedFromTab1(true));
+
+      // Demo Slideshow Generator for Tab 2
+      vmEl.btnVmDemoSlides.addEventListener('click', async () => {
+        const langCfg = VOICE_LANGUAGE_DB[vmEl.ttsLangSelect.value] || VOICE_LANGUAGE_DB.id;
+        const demoItems = [
+          { title: 'SLIDE 1 — PEMBUKAAN', sub: 'Pembuat Video Gambar & PDF Unlimited', c1: '#064e3b', c2: '#0d9488', nar: langCfg.sampleScript },
+          { title: 'SLIDE 2 — AUDIO 6 BAHASA', sub: 'Indonesia • Inggris • Korea • Jepang • Jerman • Arab', c1: '#1e1b4b', c2: '#4f46e5', nar: '' },
+          { title: 'SLIDE 3 — 3 SUMBER SUARA', sub: 'File Perangkat • Mikrofon Langsung • Mesin Suara', c1: '#7c2d12', c2: '#ea580c', nar: '' },
+          { title: 'SLIDE 4 — EKSPOR INSTAN', sub: 'Siap Unduh & Bagikan Tanpa Batasan Waktu', c1: '#4c1d95', c2: '#db2777', nar: '' }
+        ];
+
+        const c = document.createElement('canvas');
+        c.width = 1280;
+        c.height = 720;
+        const ctx = c.getContext('2d');
+
+        for (let i = 0; i < demoItems.length; i++) {
+          const d = demoItems[i];
+          const g = ctx.createLinearGradient(0, 0, 1280, 720);
+          g.addColorStop(0, d.c1);
+          g.addColorStop(1, d.c2);
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 1280, 720);
+
+          ctx.fillStyle = 'rgba(255,255,255,0.12)';
+          ctx.fillRect(90, 140, 1100, 440);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 54px Inter, sans-serif';
+          ctx.fillText(d.title, 150, 320);
+          ctx.fillStyle = 'rgba(255,255,255,0.9)';
+          ctx.font = '500 32px Inter, sans-serif';
+          ctx.fillText(d.sub, 150, 390);
+
+          await addSlideFromDataUrl(c.toDataURL('image/jpeg', 0.92), `Demo #${i + 1}`, d.nar);
+        }
+
+        renderSlideList();
+        drawSlidePreview(0);
+        showToast('4 slide demo siap dipratinjau atau dirender menjadi video!', 'success');
+      });
+
+      // Duration & Slide List Rendering
+      function getTotalVideoDuration() {
+        return vmState.slides.reduce((acc, s) => acc + (parseFloat(s.duration) || 3), 0);
+      }
+
+      function formatTotalClock(totalSec) {
+        const s = Math.max(0, Math.round(totalSec));
+        const hrs = Math.floor(s / 3600);
+        const mins = Math.floor((s % 3600) / 60);
+        const secs = s % 60;
+        if (hrs > 0) {
+          return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      function renderSlideList() {
+        const total = vmState.slides.length;
+        const totalDur = getTotalVideoDuration();
+        const clock = formatTotalClock(totalDur);
+
+        vmEl.vmStatSlides.textContent = total;
+        vmEl.vmStatDuration.textContent = clock;
+        vmEl.vmPreviewMeta.textContent = `${total} Slide • Total ${clock} (Unlimited)`;
+
+        const hasSlides = total > 0;
+        vmEl.btnVmPreviewToggle.disabled = !hasSlides;
+        vmEl.btnVmStartRender.disabled = !hasSlides;
+        vmEl.btnVmClearSlides.disabled = !hasSlides;
+        vmEl.vmCanvasEmptyOverlay.classList.toggle('hidden', hasSlides);
+
+        if (!hasSlides) {
+          vmEl.vmEmptySlides.classList.remove('hidden');
+          vmEl.vmSlideList.classList.add('hidden');
+          vmEl.vmSlideList.innerHTML = '';
+          const ctx = vmEl.vmPreviewCanvas.getContext('2d');
+          ctx.clearRect(0, 0, vmEl.vmPreviewCanvas.width, vmEl.vmPreviewCanvas.height);
+          return;
+        }
+
+        vmEl.vmEmptySlides.classList.add('hidden');
+        vmEl.vmSlideList.classList.remove('hidden');
+
+        vmEl.vmSlideList.innerHTML = vmState.slides.map((sl, idx) => `
+          <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white transition-colors" data-slide-id="${sl.id}">
+            <div class="relative w-full sm:w-28 aspect-video rounded-lg overflow-hidden bg-slate-900 shrink-0 cursor-pointer" data-vm-action="focus" data-index="${idx}">
+              <img src="${sl.dataUrl}" alt="Slide ${idx + 1}" class="w-full h-full object-cover" />
+              <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/75 text-white text-[10px] font-bold">#${idx + 1}</span>
+              <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-emerald-600/90 text-white text-[9px] font-semibold">${escapeHtml(sl.sourceLabel)}</span>
+            </div>
+
+            <div class="flex-1 w-full space-y-2 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="text-[11px] font-semibold text-slate-600">Durasi (detik):</label>
+                <input type="number" min="0.5" step="0.5" value="${sl.duration}" data-vm-action="duration" data-id="${sl.id}" class="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <div class="ml-auto flex items-center gap-1">
+                  <button type="button" data-vm-action="up" data-index="${idx}" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 disabled:opacity-30" title="Naik">
+                    <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-vm-action="down" data-index="${idx}" ${idx === total - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 disabled:opacity-30" title="Turun">
+                    <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-vm-action="delete" data-id="${sl.id}" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-100 hover:text-rose-600" title="Hapus slide">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+              <input type="text" value="${escapeHtml(sl.narration)}" data-vm-action="narration" data-id="${sl.id}" placeholder="Teks narasi / subtitle slide ini (opsional)..." class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+        `).join('');
+
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      vmEl.btnVmApplyDurationAll.addEventListener('click', () => {
+        const val = Math.max(0.5, parseFloat(vmEl.vmDefaultDuration.value) || 3);
+        vmState.slides.forEach(sl => { sl.duration = val; });
+        renderSlideList();
+        showToast(`Semua slide diatur ke ${val} detik.`, 'info');
+      });
+
+      vmEl.btnVmClearSlides.addEventListener('click', () => {
+        stopPreviewPlayback();
+        vmState.slides = [];
+        renderSlideList();
+        showToast('Semua slide dihapus.', 'info');
+      });
+
+      vmEl.vmSlideList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-vm-action]');
+        if (!btn) return;
+        const action = btn.dataset.vmAction;
+        if (action === 'focus') {
+          drawSlidePreview(parseInt(btn.dataset.index, 10));
+        } else if (action === 'up') {
+          const idx = parseInt(btn.dataset.index, 10);
+          if (idx > 0) {
+            [vmState.slides[idx - 1], vmState.slides[idx]] = [vmState.slides[idx], vmState.slides[idx - 1]];
+            renderSlideList();
+          }
+        } else if (action === 'down') {
+          const idx = parseInt(btn.dataset.index, 10);
+          if (idx < vmState.slides.length - 1) {
+            [vmState.slides[idx + 1], vmState.slides[idx]] = [vmState.slides[idx], vmState.slides[idx + 1]];
+            renderSlideList();
+          }
+        } else if (action === 'delete') {
+          const id = parseInt(btn.dataset.id, 10);
+          vmState.slides = vmState.slides.filter(s => s.id !== id);
+          renderSlideList();
+          if (vmState.slides.length > 0) drawSlidePreview(0);
+        }
+      });
+
+      vmEl.vmSlideList.addEventListener('input', (e) => {
+        const action = e.target.dataset.vmAction;
+        const id = parseInt(e.target.dataset.id, 10);
+        const sl = vmState.slides.find(x => x.id === id);
+        if (!sl) return;
+        if (action === 'duration') {
+          sl.duration = Math.max(0.5, parseFloat(e.target.value) || 0.5);
+          const clock = formatTotalClock(getTotalVideoDuration());
+          vmEl.vmStatDuration.textContent = clock;
+          vmEl.vmPreviewMeta.textContent = `${vmState.slides.length} Slide • Total ${clock} (Unlimited)`;
+        } else if (action === 'narration') {
+          sl.narration = e.target.value;
+        }
+      });
+
+      // Canvas Frame Renderer (Supports Aspect Ratios, Transitions & Subtitles)
+      function getCanvasResolution() {
+        const parts = (vmEl.vmResolution.value || '1280x720').split('x');
+        return { w: parseInt(parts[0], 10) || 1280, h: parseInt(parts[1], 10) || 720 };
+      }
+
+      function drawImageCoverContain(ctx, img, w, h, scale = 1, offsetX = 0) {
+        if (!img) return;
+        const imgAspect = img.naturalWidth / img.naturalHeight;
+        const canvasAspect = w / h;
+        let drawW, drawH;
+        if (imgAspect > canvasAspect) {
+          drawW = w * scale;
+          drawH = drawW / imgAspect;
+        } else {
+          drawH = h * scale;
+          drawW = drawH * imgAspect;
+        }
+        const x = (w - drawW) / 2 + offsetX;
+        const y = (h - drawH) / 2;
+        ctx.drawImage(img, x, y, drawW, drawH);
+      }
+
+      function renderCompositeFrame(ctx, w, h, slideIdx, progressInSlide, prevSlideIdx) {
+        const slide = vmState.slides[slideIdx];
+        if (!slide) return;
+        const transition = vmEl.vmTransition.value;
+        const transDurationRatio = Math.min(0.25, 0.5 / Math.max(0.5, slide.duration));
+
+        ctx.save();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, w, h);
+
+        if (transition === 'fade' && prevSlideIdx >= 0 && progressInSlide < transDurationRatio) {
+          const alpha = progressInSlide / transDurationRatio;
+          drawImageCoverContain(ctx, vmState.slides[prevSlideIdx].imgEl, w, h, 1, 0);
+          ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+          drawImageCoverContain(ctx, slide.imgEl, w, h, 1, 0);
+        } else if (transition === 'slide' && prevSlideIdx >= 0 && progressInSlide < transDurationRatio) {
+          const t = progressInSlide / transDurationRatio;
+          const ease = 1 - Math.pow(1 - t, 3);
+          drawImageCoverContain(ctx, vmState.slides[prevSlideIdx].imgEl, w, h, 1, -w * ease);
+          drawImageCoverContain(ctx, slide.imgEl, w, h, 1, w * (1 - ease));
+        } else if (transition === 'zoom') {
+          const scale = 1 + 0.08 * progressInSlide;
+          drawImageCoverContain(ctx, slide.imgEl, w, h, scale, 0);
+        } else {
+          drawImageCoverContain(ctx, slide.imgEl, w, h, 1, 0);
+        }
+        ctx.restore();
+
+        // Subtitle / Narration Overlay
+        if (vmEl.vmShowSubtitle.checked) {
+          const text = (slide.narration || (slideIdx === 0 ? vmEl.ttsScriptInput.value : '') || '').trim();
+          if (text) {
+            ctx.save();
+            const fontSize = Math.round(h * 0.036);
+            ctx.font = `600 ${fontSize}px Inter, sans-serif`;
+            const maxTextW = w * 0.86;
+            const displayText = text.length > 110 ? text.slice(0, 107) + '...' : text;
+            const barH = fontSize * 2.1;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+            ctx.fillRect(w * 0.05, h - barH - h * 0.04, w * 0.9, barH);
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(displayText, w / 2, h - barH / 2 - h * 0.04, maxTextW);
+            ctx.restore();
+          }
+        }
+      }
+
+      function drawSlidePreview(index) {
+        if (vmState.slides.length === 0) return;
+        const safeIdx = Math.min(Math.max(0, index), vmState.slides.length - 1);
+        const { w, h } = getCanvasResolution();
+        vmEl.vmPreviewCanvas.width = w;
+        vmEl.vmPreviewCanvas.height = h;
+        const ctx = vmEl.vmPreviewCanvas.getContext('2d');
+        renderCompositeFrame(ctx, w, h, safeIdx, 0.5, -1);
+      }
+
+      vmEl.vmResolution.addEventListener('change', () => drawSlidePreview(0));
+      vmEl.vmShowSubtitle.addEventListener('change', () => drawSlidePreview(0));
+
+      // Live Preview Playback (Slides + Active Audio/TTS)
+      let previewAudioEl = null;
+
+      function stopPreviewPlayback() {
+        vmState.isPreviewing = false;
+        if (vmState.previewRaf) cancelAnimationFrame(vmState.previewRaf);
+        if (previewAudioEl) {
+          previewAudioEl.pause();
+          previewAudioEl = null;
+        }
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        vmEl.btnVmPreviewText.textContent = 'Putar Pratinjau + Suara';
+      }
+
+      vmEl.btnVmPreviewToggle.addEventListener('click', () => {
+        if (vmState.isPreviewing) {
+          stopPreviewPlayback();
+          return;
+        }
+        if (vmState.slides.length === 0) return;
+
+        vmState.isPreviewing = true;
+        vmEl.btnVmPreviewText.textContent = 'Hentikan Pratinjau';
+        const { w, h } = getCanvasResolution();
+        vmEl.vmPreviewCanvas.width = w;
+        vmEl.vmPreviewCanvas.height = h;
+        const ctx = vmEl.vmPreviewCanvas.getContext('2d');
+
+        // Start audio if file or mic selected
+        const audioSrcUrl = vmState.audioMode === 'file' ? vmState.uploadedAudioUrl : vmState.audioMode === 'mic' ? vmState.micAudioUrl : null;
+        if (audioSrcUrl) {
+          previewAudioEl = new Audio(audioSrcUrl);
+          previewAudioEl.loop = vmEl.vmLoopAudio ? vmEl.vmLoopAudio.checked : true;
+          previewAudioEl.play().catch(() => {});
+        }
+
+        const totalDuration = getTotalVideoDuration();
+        const startMs = performance.now();
+        let lastSpokenIdx = -1;
+
+        const tick = (now) => {
+          if (!vmState.isPreviewing) return;
+          const elapsed = (now - startMs) / 1000;
+          if (elapsed >= totalDuration) {
+            stopPreviewPlayback();
+            drawSlidePreview(0);
+            return;
+          }
+
+          let acc = 0;
+          let curIdx = 0;
+          let inSlide = 0;
+          for (let i = 0; i < vmState.slides.length; i++) {
+            const d = vmState.slides[i].duration;
+            if (elapsed < acc + d) {
+              curIdx = i;
+              inSlide = (elapsed - acc) / d;
+              break;
+            }
+            acc += d;
+          }
+
+          if (vmState.audioMode === 'tts' && curIdx !== lastSpokenIdx) {
+            lastSpokenIdx = curIdx;
+            const slideText = (vmState.slides[curIdx].narration || (curIdx === 0 ? vmEl.ttsScriptInput.value : '') || '').trim();
+            if (slideText) speakTextWithDatabase(slideText);
+          }
+
+          renderCompositeFrame(ctx, w, h, curIdx, inSlide, curIdx - 1);
+          vmState.previewRaf = requestAnimationFrame(tick);
+        };
+
+        vmState.previewRaf = requestAnimationFrame(tick);
+      });
+
+      // Full Unlimited Video Render Engine (Canvas Stream + AudioContext Mux + MediaRecorder)
+      vmEl.btnVmStartRender.addEventListener('click', async () => {
+        if (vmState.slides.length === 0 || vmState.isRendering) return;
+        if (typeof MediaRecorder === 'undefined') {
+          showToast('Browser ini belum mendukung perekaman video MediaRecorder.', 'error');
+          return;
+        }
+
+        stopPreviewPlayback();
+        vmState.isRendering = true;
+        vmState.cancelRender = false;
+        vmEl.btnVmStartRender.disabled = true;
+        vmEl.btnVmPreviewToggle.disabled = true;
+        vmEl.vmRenderProgressBox.classList.remove('hidden');
+        vmEl.vmOutputBox.classList.add('hidden');
+
+        const { w, h } = getCanvasResolution();
+        const fps = parseInt(vmEl.vmFps.value, 10) || 30;
+        const totalDuration = getTotalVideoDuration();
+        vmEl.vmPreviewCanvas.width = w;
+        vmEl.vmPreviewCanvas.height = h;
+        const ctx = vmEl.vmPreviewCanvas.getContext('2d');
+
+        let audioCtx = null;
+        let audioBufferSource = null;
+
+        try {
+          const canvasStream = vmEl.vmPreviewCanvas.captureStream(fps);
+          const combinedTracks = [...canvasStream.getVideoTracks()];
+
+          // Mux Audio Track if File or Mic Recording is active
+          const activeAudioUrl = vmState.audioMode === 'file'
+            ? vmState.uploadedAudioUrl
+            : vmState.audioMode === 'mic'
+              ? vmState.micAudioUrl
+              : null;
+
+          if (activeAudioUrl) {
+            try {
+              audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+              const resp = await fetch(activeAudioUrl);
+              const arrBuf = await resp.arrayBuffer();
+              const decoded = await audioCtx.decodeAudioData(arrBuf);
+              const dest = audioCtx.createMediaStreamDestination();
+              audioBufferSource = audioCtx.createBufferSource();
+              audioBufferSource.buffer = decoded;
+              audioBufferSource.loop = vmEl.vmLoopAudio ? vmEl.vmLoopAudio.checked : true;
+              audioBufferSource.connect(dest);
+              audioBufferSource.connect(audioCtx.destination);
+              dest.stream.getAudioTracks().forEach(t => combinedTracks.push(t));
+            } catch (audioErr) {
+              showToast('Audio gagal digabungkan, melanjutkan render video...', 'warning');
+            }
+          }
+
+          const finalStream = new MediaStream(combinedTracks);
+          const mimeCandidates = [
+            'video/webm;codecs=vp9,opus',
+            'video/webm;codecs=vp8,opus',
+            'video/webm'
+          ];
+          const chosenMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+          const recorder = chosenMime
+            ? new MediaRecorder(finalStream, { mimeType: chosenMime, videoBitsPerSecond: 4500000 })
+            : new MediaRecorder(finalStream);
+
+          const chunks = [];
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+          };
+
+          const recordingDone = new Promise((resolve) => {
+            recorder.onstop = () => resolve();
+          });
+
+          recorder.start(250);
+          if (audioBufferSource) audioBufferSource.start(0);
+
+          const startMs = performance.now();
+          let lastSpokenIdx = -1;
+
+          await new Promise((resolve) => {
+            const step = () => {
+              if (vmState.cancelRender) {
+                resolve();
+                return;
+              }
+              const elapsed = (performance.now() - startMs) / 1000;
+              const pct = Math.min(100, Math.round((elapsed / Math.max(0.1, totalDuration)) * 100));
+
+              let acc = 0;
+              let curIdx = vmState.slides.length - 1;
+              let inSlide = 1;
+              for (let i = 0; i < vmState.slides.length; i++) {
+                const d = vmState.slides[i].duration;
+                if (elapsed < acc + d) {
+                  curIdx = i;
+                  inSlide = (elapsed - acc) / d;
+                  break;
+                }
+                acc += d;
+              }
+
+              if (vmState.audioMode === 'tts' && curIdx !== lastSpokenIdx) {
+                lastSpokenIdx = curIdx;
+                const slideText = (vmState.slides[curIdx].narration || (curIdx === 0 ? vmEl.ttsScriptInput.value : '') || '').trim();
+                if (slideText) speakTextWithDatabase(slideText);
+              }
+
+              renderCompositeFrame(ctx, w, h, curIdx, inSlide, curIdx - 1);
+              vmEl.vmRenderProgressBar.style.width = `${pct}%`;
+              vmEl.vmRenderPercentText.textContent = `${pct}%`;
+              vmEl.vmRenderStatusText.textContent = `Merender Slide ${curIdx + 1}/${vmState.slides.length} (${formatTotalClock(elapsed)} / ${formatTotalClock(totalDuration)})...`;
+
+              if (elapsed >= totalDuration) {
+                resolve();
+              } else {
+                requestAnimationFrame(step);
+              }
+            };
+            requestAnimationFrame(step);
+          });
+
+          if (audioBufferSource) {
+            try { audioBufferSource.stop(); } catch (_) {}
+          }
+          if (audioCtx) {
+            audioCtx.close().catch(() => {});
+          }
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+          if (recorder.state !== 'inactive') recorder.stop();
+          await recordingDone;
+
+          if (!vmState.cancelRender && chunks.length > 0) {
+            const blob = new Blob(chunks, { type: chosenMime || 'video/webm' });
+            if (vmState.renderedVideoUrl) URL.revokeObjectURL(vmState.renderedVideoUrl);
+            vmState.renderedBlob = blob;
+            vmState.renderedVideoUrl = URL.createObjectURL(blob);
+            vmEl.vmOutputVideo.src = vmState.renderedVideoUrl;
+            vmEl.vmOutputMeta.textContent = `${w}×${h}px • ${formatTotalClock(totalDuration)} • ${(blob.size / (1024 * 1024)).toFixed(2)} MB`;
+            vmEl.vmOutputBox.classList.remove('hidden');
+            showToast('Video berhasil dirender dan siap diunduh!', 'success');
+          } else if (vmState.cancelRender) {
+            showToast('Proses render video dibatalkan.', 'info');
+          }
+        } catch (err) {
+          showToast(err.message || 'Gagal merender video.', 'error');
+        } finally {
+          vmState.isRendering = false;
+          vmEl.btnVmStartRender.disabled = vmState.slides.length === 0;
+          vmEl.btnVmPreviewToggle.disabled = vmState.slides.length === 0;
+          vmEl.vmRenderProgressBox.classList.add('hidden');
+        }
+      });
+
+      vmEl.btnVmCancelRender.addEventListener('click', () => {
+        vmState.cancelRender = true;
+      });
+
+      vmEl.btnVmDownloadVideo.addEventListener('click', () => {
+        if (!vmState.renderedVideoUrl) return;
+        const a = document.createElement('a');
+        a.href = vmState.renderedVideoUrl;
+        a.download = `vidframe_studio_${Date.now()}.webm`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      });
+
+      // Initialize Voice DB, Lucide Icons & Galleries
+      applyAppLanguage('id');
       if (window.lucide) {
         window.lucide.createIcons();
       }
       renderGallery();
+      renderSlideList();
     })();
   </script>
 </body>
