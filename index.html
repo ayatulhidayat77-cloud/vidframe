@@ -585,6 +585,10 @@
                   <select id="ttsVoiceProfile" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
                 </div>
               </div>
+              <div id="ttsVoiceStatus" class="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                <span>Mesin suara siap digunakan</span>
+              </div>
 
               <div class="grid grid-cols-2 gap-3">
                 <div>
@@ -2243,6 +2247,7 @@
 
         ttsLangSelect: document.getElementById('ttsLangSelect'),
         ttsVoiceProfile: document.getElementById('ttsVoiceProfile'),
+        ttsVoiceStatus: document.getElementById('ttsVoiceStatus'),
         ttsRate: document.getElementById('ttsRate'),
         ttsRateLabel: document.getElementById('ttsRateLabel'),
         ttsPitch: document.getElementById('ttsPitch'),
@@ -2351,33 +2356,149 @@
         showToast(`Bahasa aplikasi & database suara diatur ke ${cfg.name}.`, 'info');
       });
 
-      // Voice Database & SpeechSynthesis Loader
+      // Voice Database & Hybrid Native + Cloud TTS Loader (Fixes Arabic & Missing OS Voices)
+      const VOICE_NAME_HINTS = {
+        id: ['indonesia', 'indonesian', 'damayanti', 'ardi', 'gadis'],
+        en: ['english', 'samantha', 'daniel', 'aria', 'guy', 'jenny', 'zira', 'david'],
+        ko: ['korean', 'korea', 'yuna', 'sora', 'sunhi', 'injoon', '한국'],
+        ja: ['japanese', 'japan', 'kyoko', 'otoya', 'nanami', 'keita', 'haruka', '日本'],
+        de: ['german', 'deutsch', 'anna', 'katja', 'conrad', 'hedda', 'stefan'],
+        ar: ['arabic', 'arab', 'العربية', 'maged', 'majed', 'tarik', 'hoda', 'naayf', 'salma', 'shakir', 'zariyah', 'hamed', 'laila', 'zeina']
+      };
+
+      let activeCloudAudio = null;
+      let cloudTtsToken = 0;
+
+      function findMatchingSystemVoices(langKey) {
+        const cfg = VOICE_LANGUAGE_DB[langKey] || VOICE_LANGUAGE_DB.id;
+        const shortCode = cfg.short.toLowerCase();
+        const hints = VOICE_NAME_HINTS[langKey] || [];
+        return (vmState.systemVoices || []).filter((v) => {
+          const normLang = (v.lang || '').replace(/_/g, '-').toLowerCase();
+          const normName = (v.name || '').toLowerCase();
+          if (normLang === shortCode || normLang.startsWith(shortCode + '-')) return true;
+          if (langKey === 'ar' && (normLang.includes('ara') || normLang.startsWith('ar'))) return true;
+          return hints.some(h => normName.includes(h));
+        });
+      }
+
+      function stopAllTtsPlayback() {
+        cloudTtsToken++;
+        if (activeCloudAudio) {
+          try {
+            activeCloudAudio.pause();
+            activeCloudAudio.src = '';
+          } catch (_) {}
+          activeCloudAudio = null;
+        }
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      }
+
+      function splitTextForCloudTts(text, maxLen = 160) {
+        const parts = text.split(/(?<=[.!?؟،,;:\n])\s+/).filter(Boolean);
+        const chunks = [];
+        for (const p of parts) {
+          if (p.length <= maxLen) {
+            chunks.push(p);
+          } else {
+            const words = p.split(/\s+/);
+            let cur = '';
+            for (const w of words) {
+              if ((cur + ' ' + w).trim().length > maxLen) {
+                if (cur) chunks.push(cur.trim());
+                cur = w;
+              } else {
+                cur = (cur + ' ' + w).trim();
+              }
+            }
+            if (cur) chunks.push(cur.trim());
+          }
+        }
+        return chunks.length ? chunks : [text.slice(0, maxLen)];
+      }
+
+      function playCloudTts(text, langKey, rate) {
+        const cfg = VOICE_LANGUAGE_DB[langKey] || VOICE_LANGUAGE_DB.id;
+        const myToken = ++cloudTtsToken;
+        const chunks = splitTextForCloudTts(text, 160);
+        let idx = 0;
+
+        const playNext = () => {
+          if (myToken !== cloudTtsToken || idx >= chunks.length) {
+            activeCloudAudio = null;
+            return;
+          }
+          const chunk = chunks[idx++];
+          const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(cfg.short)}&q=${encodeURIComponent(chunk)}`;
+          const audio = new Audio();
+          audio.referrerPolicy = 'no-referrer';
+          audio.src = url;
+          audio.playbackRate = Math.min(2.0, Math.max(0.5, rate || 1.0));
+          activeCloudAudio = audio;
+
+          audio.onended = () => playNext();
+          audio.onerror = () => {
+            if (myToken !== cloudTtsToken) return;
+            // Fallback to native SpeechSynthesis if offline/blocked
+            if ('speechSynthesis' in window) {
+              const u = new SpeechSynthesisUtterance(chunk);
+              u.lang = cfg.code;
+              u.rate = rate || 1.0;
+              window.speechSynthesis.speak(u);
+            }
+            playNext();
+          };
+          audio.play().catch(() => {
+            if (myToken !== cloudTtsToken) return;
+            if ('speechSynthesis' in window) {
+              const u = new SpeechSynthesisUtterance(chunk);
+              u.lang = cfg.code;
+              u.rate = rate || 1.0;
+              window.speechSynthesis.speak(u);
+            }
+          });
+        };
+
+        playNext();
+      }
+
       function loadSystemVoices() {
         if ('speechSynthesis' in window) {
-          vmState.systemVoices = window.speechSynthesis.getVoices() || [];
-          populateVoiceProfiles(vmEl.ttsLangSelect.value);
+          const list = window.speechSynthesis.getVoices() || [];
+          if (list.length > 0) {
+            vmState.systemVoices = list;
+            populateVoiceProfiles(vmEl.ttsLangSelect.value);
+          }
         }
       }
 
       if ('speechSynthesis' in window) {
         window.speechSynthesis.onvoiceschanged = loadSystemVoices;
         loadSystemVoices();
+        setTimeout(loadSystemVoices, 300);
+        setTimeout(loadSystemVoices, 1200);
       }
 
       function populateVoiceProfiles(langKey) {
         const cfg = VOICE_LANGUAGE_DB[langKey] || VOICE_LANGUAGE_DB.id;
-        const matchingSys = vmState.systemVoices.filter(v =>
-          v.lang && v.lang.toLowerCase().startsWith(cfg.short.toLowerCase())
-        );
+        const matchingSys = findMatchingSystemVoices(langKey);
 
         let optionsHtml = '';
+        // Always include Cloud Voice so Arabic & all 6 languages ALWAYS work even without OS voice pack
+        optionsHtml += '<optgroup label="Suara Cloud Online (Selalu Aktif)">';
+        optionsHtml += `<option value="cloud:google" ${matchingSys.length === 0 ? 'selected' : ''}>☁️ Suara Cloud ${escapeHtml(cfg.name)} (Otomatis)</option>`;
+        optionsHtml += '</optgroup>';
+
         if (matchingSys.length > 0) {
           optionsHtml += '<optgroup label="Suara Sistem Perangkat">';
           matchingSys.forEach((v, idx) => {
-            optionsHtml += `<option value="sys:${idx}">${escapeHtml(v.name)} (${v.lang})</option>`;
+            optionsHtml += `<option value="sys:${idx}" ${idx === 0 ? 'selected' : ''}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`;
           });
           optionsHtml += '</optgroup>';
         }
+
         optionsHtml += '<optgroup label="Profil Database Aplikasi">';
         cfg.profiles.forEach((p) => {
           optionsHtml += `<option value="preset:${p.id}">${escapeHtml(p.label)}</option>`;
@@ -2386,10 +2507,28 @@
 
         vmEl.ttsVoiceProfile.innerHTML = optionsHtml;
         vmEl.ttsScriptInput.dir = cfg.dir;
+        vmEl.ttsScriptInput.style.fontFamily = langKey === 'ar'
+          ? "'Noto Sans Arabic', 'Tahoma', 'Segoe UI', sans-serif"
+          : '';
+
+        if (vmEl.ttsVoiceStatus) {
+          if (matchingSys.length > 0) {
+            vmEl.ttsVoiceStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><span>${matchingSys.length} suara sistem ${escapeHtml(cfg.name)} terdeteksi + Suara Cloud siap</span>`;
+          } else {
+            vmEl.ttsVoiceStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span><span>Mode Suara Cloud ${escapeHtml(cfg.name)} aktif otomatis (tanpa perlu install voice pack perangkat)</span>`;
+          }
+        }
       }
 
       vmEl.ttsLangSelect.addEventListener('change', (e) => {
-        populateVoiceProfiles(e.target.value);
+        const newLang = e.target.value;
+        populateVoiceProfiles(newLang);
+        // If current textarea holds another language's default sample, auto-update it to the newly chosen language sample
+        const curVal = vmEl.ttsScriptInput.value.trim();
+        const isOldSample = Object.values(VOICE_LANGUAGE_DB).some(c => c.sampleScript === curVal);
+        if (isOldSample) {
+          vmEl.ttsScriptInput.value = VOICE_LANGUAGE_DB[newLang].sampleScript;
+        }
       });
 
       vmEl.ttsVoiceProfile.addEventListener('change', () => {
@@ -2421,31 +2560,43 @@
       });
 
       function speakTextWithDatabase(text) {
-        if (!('speechSynthesis' in window)) {
-          showToast('Browser ini tidak mendukung SpeechSynthesis.', 'warning');
-          return;
-        }
         const clean = (text || '').trim();
         if (!clean) return;
 
-        window.speechSynthesis.cancel();
+        stopAllTtsPlayback();
         const langKey = vmEl.ttsLangSelect.value;
         const cfg = VOICE_LANGUAGE_DB[langKey] || VOICE_LANGUAGE_DB.id;
+        const rate = parseFloat(vmEl.ttsRate.value) || 1.0;
+        const pitch = parseFloat(vmEl.ttsPitch.value) || 1.0;
+        const selVal = vmEl.ttsVoiceProfile.value || '';
+        const matchingSys = findMatchingSystemVoices(langKey);
+
+        // Use Cloud TTS directly if selected OR if no native OS voice exists for this language (e.g. Arabic on Windows/Linux)
+        if (selVal.startsWith('cloud:') || !('speechSynthesis' in window) || matchingSys.length === 0) {
+          playCloudTts(clean, langKey, rate);
+          return;
+        }
+
         const utter = new SpeechSynthesisUtterance(clean);
         utter.lang = cfg.code;
-        utter.rate = parseFloat(vmEl.ttsRate.value) || 1.0;
-        utter.pitch = parseFloat(vmEl.ttsPitch.value) || 1.0;
+        utter.rate = rate;
+        utter.pitch = pitch;
 
-        const matchingSys = vmState.systemVoices.filter(v =>
-          v.lang && v.lang.toLowerCase().startsWith(cfg.short.toLowerCase())
-        );
-        const selVal = vmEl.ttsVoiceProfile.value || '';
         if (selVal.startsWith('sys:')) {
           const idx = parseInt(selVal.replace('sys:', ''), 10);
-          if (matchingSys[idx]) utter.voice = matchingSys[idx];
+          if (matchingSys[idx]) {
+            utter.voice = matchingSys[idx];
+            utter.lang = matchingSys[idx].lang || cfg.code;
+          }
         } else if (matchingSys.length > 0) {
           utter.voice = matchingSys[0];
+          utter.lang = matchingSys[0].lang || cfg.code;
         }
+
+        // Safety fallback: if native SpeechSynthesis errors out, seamlessly switch to Cloud TTS
+        utter.onerror = () => {
+          playCloudTts(clean, langKey, rate);
+        };
 
         window.speechSynthesis.speak(utter);
       }
@@ -2459,7 +2610,7 @@
       });
 
       vmEl.btnTtsStop.addEventListener('click', () => {
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        stopAllTtsPlayback();
       });
 
       // Audio Mode Tabs
@@ -3014,7 +3165,8 @@
           if (text) {
             ctx.save();
             const fontSize = Math.round(h * 0.036);
-            ctx.font = `600 ${fontSize}px Inter, sans-serif`;
+            ctx.direction = /[؀-ۿ]/.test(text) ? 'rtl' : 'ltr';
+            ctx.font = `600 ${fontSize}px 'Noto Sans Arabic', Tahoma, Inter, sans-serif`;
             const maxTextW = w * 0.86;
             const displayText = text.length > 110 ? text.slice(0, 107) + '...' : text;
             const barH = fontSize * 2.1;
@@ -3052,7 +3204,7 @@
           previewAudioEl.pause();
           previewAudioEl = null;
         }
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        stopAllTtsPlayback();
         vmEl.btnVmPreviewText.textContent = 'Putar Pratinjau + Suara';
       }
 
@@ -3246,7 +3398,7 @@
           if (audioCtx) {
             audioCtx.close().catch(() => {});
           }
-          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          stopAllTtsPlayback();
 
           if (recorder.state !== 'inactive') recorder.stop();
           await recordingDone;
